@@ -64,6 +64,10 @@
         {}
       ],
       [
+        "./plugins/withAsyncStorageSize",
+        {}
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
