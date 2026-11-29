@@ -1,16 +1,13 @@
 const { withMainActivity } = require("expo/config-plugins");
 
-const REPEAT_INTERVAL_MS = 140;
-const REPEAT_INTERVAL_SIGNATURE = `private const val DPAD_REPEAT_INTERVAL_MS = ${REPEAT_INTERVAL_MS}L`;
+const REPEAT_LIMITER_MARKER = "private object TvDpadRepeatLimiter";
 
-function insertOnce(contents, anchor, insertion, description) {
+function insertBefore(contents, anchor, insertion, description) {
   const index = contents.indexOf(anchor);
   if (index === -1) {
     throw new Error(`Could not add TV D-pad repeat handling: ${description}`);
   }
-  return (
-    contents.slice(0, index) + insertion + contents.slice(index + anchor.length)
-  );
+  return contents.slice(0, index) + insertion + contents.slice(index);
 }
 
 function withTvDpadRepeatLimit(config) {
@@ -23,64 +20,60 @@ function withTvDpadRepeatLimit(config) {
     }
 
     let contents = mainActivity.contents;
-    if (contents.includes(REPEAT_INTERVAL_SIGNATURE)) {
+    if (contents.includes(REPEAT_LIMITER_MARKER)) {
       return config;
     }
 
-    contents = insertOnce(
+    contents = insertBefore(
       contents,
       "import android.os.Bundle\n",
       "import android.os.SystemClock\nimport android.view.KeyEvent\n",
       "Android key event imports",
     );
-    contents = insertOnce(
+    contents = insertBefore(
       contents,
       "class MainActivity : ReactActivity() {\n",
-      `  private val isTvDevice: Boolean by lazy {
-    packageManager.hasSystemFeature("android.hardware.type.television") ||
-      packageManager.hasSystemFeature("android.software.leanback")
-  }
+      `private object TvDpadRepeatLimiter {
+  private const val REPEAT_INTERVAL_MS = 140L
   private var lastDpadRepeatAt = 0L
 
-`,
-      "TV device state",
-    );
-    contents = insertOnce(
-      contents,
-      "  override fun onCreate(savedInstanceState: Bundle?) {\n",
-      `  override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-    if (isTvDevice && event.action == KeyEvent.ACTION_DOWN && isDpadDirection(event.keyCode)) {
-      val now = SystemClock.uptimeMillis()
-      if (event.repeatCount > 0 && now - lastDpadRepeatAt < DPAD_REPEAT_INTERVAL_MS) {
-        return true
-      }
-      lastDpadRepeatAt = now
+  fun shouldSuppress(event: KeyEvent, isTvDevice: Boolean): Boolean {
+    if (!isTvDevice || event.action != KeyEvent.ACTION_DOWN || !isDpadDirection(event.keyCode)) {
+      return false
     }
-    return super.dispatchKeyEvent(event)
+
+    val now = SystemClock.uptimeMillis()
+    if (event.repeatCount > 0 && now - lastDpadRepeatAt < REPEAT_INTERVAL_MS) {
+      return true
+    }
+    lastDpadRepeatAt = now
+    return false
   }
-
-`,
-      "directional key repeat filter",
-    );
-
-    const classEnd = contents.lastIndexOf("\n}");
-    if (classEnd === -1) {
-      throw new Error("Could not add TV D-pad repeat handling: class end");
-    }
-    contents =
-      contents.slice(0, classEnd) +
-      `
 
   private fun isDpadDirection(keyCode: Int): Boolean =
     keyCode == KeyEvent.KEYCODE_DPAD_UP ||
       keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
       keyCode == KeyEvent.KEYCODE_DPAD_LEFT ||
       keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+}
 
-  companion object {
-    ${REPEAT_INTERVAL_SIGNATURE}
-  }` +
-      contents.slice(classEnd);
+`,
+      "TV repeat limiter",
+    );
+    contents = insertBefore(
+      contents,
+      "  override fun onCreate(savedInstanceState: Bundle?) {\n",
+      `  override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    val isTvDevice =
+      packageManager.hasSystemFeature("android.hardware.type.television") ||
+        packageManager.hasSystemFeature("android.software.leanback")
+    if (TvDpadRepeatLimiter.shouldSuppress(event, isTvDevice)) return true
+    return super.dispatchKeyEvent(event)
+  }
+
+`,
+      "directional key repeat filter",
+    );
 
     mainActivity.contents = contents;
     return config;
