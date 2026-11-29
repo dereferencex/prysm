@@ -9,6 +9,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](#-tech-stack)
 [![Version](https://img.shields.io/badge/version-1.5.1-blue.svg)](../../releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](#-license)
+![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/dereferencex/prysm/total?style=flat)
 
 [**Download**](../../releases/latest) · [**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Getting Started**](#-getting-started) · [**Contributing**](#-contributing)
 
