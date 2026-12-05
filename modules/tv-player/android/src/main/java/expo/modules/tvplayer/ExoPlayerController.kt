@@ -48,10 +48,6 @@ private val sharedOkHttpClient: OkHttpClient = OkHttpClient.Builder()
     .readTimeout(15, TimeUnit.SECONDS)
     .build()
 
-private const val DEFAULT_USER_AGENT =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-
 private fun isRawClearKey(value: String): Boolean {
     val parts = value.split(":")
     if (parts.size != 2) return false
@@ -659,18 +655,21 @@ class ExoPlayerController(
         releasePlayer(silent = true)
         released = false
 
+        val streamMimeType = getStreamMimeType(currentUrl, forceHls = pendingHlsFallback)
+        val isAudioStream = isDirectAudioStream(currentUrl)
         val okHttpClient = sharedOkHttpClient.newBuilder()
             .addInterceptor { chain ->
                 val req = chain.request().newBuilder()
-                // Use the custom User-Agent from EXTVLCOPT/stream_headers if
-                // provided; otherwise fall back to the default browser UA.
-                // Using addHeader for both resulted in duplicate User-Agent
-                // headers — servers that inspect the first UA (the default
-                // Chrome string) would reject streams that require a specific
-                // client UA (e.g. Jio TV's "oxoo" user-agent).
-                val effectiveUA = currentHeaders["User-Agent"] ?: DEFAULT_USER_AGENT
-                req.header("User-Agent", effectiveUA)
-                currentHeaders.filterKeys { it != "User-Agent" }
+                // Preserve an explicit playlist User-Agent. Some radio servers
+                // truncate direct audio streams when they receive a browser UA,
+                // so let OkHttp supply its native UA for those streams.
+                val customUserAgent = currentHeaders.entries
+                    .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+                    ?.value
+                val effectiveUA = customUserAgent
+                    ?: PLAYER_DEFAULT_USER_AGENT.takeUnless { isAudioStream }
+                effectiveUA?.let { req.header("User-Agent", it) }
+                currentHeaders.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
                     .forEach { (k, v) -> req.addHeader(k, v) }
                 chain.proceed(req.build())
             }
@@ -810,7 +809,7 @@ class ExoPlayerController(
 
         val mediaItemBuilder = MediaItem.Builder()
             .setUri(Uri.parse(currentUrl))
-            .setMimeType(getStreamMimeType(currentUrl, forceHls = pendingHlsFallback))
+            .setMimeType(streamMimeType)
 
         val drmType = currentDrmType
         val drmHeaders = currentDrmHeaders

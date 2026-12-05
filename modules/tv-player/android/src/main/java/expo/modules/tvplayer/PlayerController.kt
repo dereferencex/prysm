@@ -3,6 +3,21 @@ package expo.modules.tvplayer
 import android.view.SurfaceView
 import android.view.TextureView
 
+internal const val PLAYER_DEFAULT_USER_AGENT =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+
+internal fun isDirectAudioStream(url: String): Boolean {
+    val path = url.substringBefore('#').substringBefore('?').lowercase()
+    return path.endsWith(".aac") ||
+        path.endsWith(".mp3") ||
+        path.endsWith(".ogg") ||
+        path.endsWith(".oga") ||
+        path.endsWith(".wav") ||
+        path.endsWith(".ac3") ||
+        path.endsWith(".ec3")
+}
+
 interface PlayerController {
 
     interface Callbacks {

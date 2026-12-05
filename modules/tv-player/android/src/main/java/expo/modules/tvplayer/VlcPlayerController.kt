@@ -264,11 +264,18 @@ class VlcPlayerController(
         media.addOption(":network-caching=3000")
         media.addOption(":live-caching=3000")
         media.addOption(":http-caching=3000")
-        media.addOption(":http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
 
-        headers.forEach { (key, value) ->
-            media.addOption(":http-custom-header=$key: $value")
-        }
+        val customUserAgent = headers.entries
+            .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+            ?.value
+        val effectiveUserAgent = customUserAgent
+            ?: PLAYER_DEFAULT_USER_AGENT.takeUnless { isDirectAudioStream(url) }
+        effectiveUserAgent?.let { media.addOption(":http-user-agent=$it") }
+
+        headers.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+            .forEach { (key, value) ->
+                media.addOption(":http-custom-header=$key: $value")
+            }
 
         mediaPlayer?.setMedia(media)
         media.release()
