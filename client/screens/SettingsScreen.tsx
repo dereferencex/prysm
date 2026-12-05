@@ -1045,6 +1045,20 @@ export default function SettingsScreen({
                     }
                   />
                 ))}
+              <SettingsRow
+                icon="heart-outline"
+                title="Enjoying Prysm?"
+                subtitle="Support development with a donation"
+                onPress={() =>
+                  Linking.openURL("https://ko-fi.com/dereferencex").catch(() =>
+                    Alert.alert(
+                      "Unable to open link",
+                      "Please try again later.",
+                    ),
+                  )
+                }
+                showChevron
+              />
             </View>
           </View>
         </View>
