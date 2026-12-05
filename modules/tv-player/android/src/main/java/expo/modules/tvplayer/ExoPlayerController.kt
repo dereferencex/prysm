@@ -22,6 +22,7 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
@@ -37,6 +38,7 @@ import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.Allocator
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import okhttp3.OkHttpClient
 import java.nio.ByteBuffer
@@ -742,7 +744,10 @@ class ExoPlayerController(
             else -> null
         }
 
-        var mediaSourceFactory: MediaSource.Factory = DefaultMediaSourceFactory(dataSourceFactory)
+        // Let transient manifest/segment failures retry before stopping playback.
+        var mediaSourceFactory: MediaSource.Factory =
+            DefaultMediaSourceFactory(dataSourceFactory)
+                .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(6))
 
         if (drmSessionManager != null) {
             mediaSourceFactory = mediaSourceFactory
@@ -787,6 +792,17 @@ class ExoPlayerController(
         val player = ExoPlayer.Builder(context)
             .setRenderersFactory(renderersFactory)
             .setTrackSelector(trackSelector)
+            // Keep the default buffer limits, but refill farther after a stall.
+            .setLoadControl(
+                DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(
+                        50_000,
+                        50_000,
+                        2_500,
+                        10_000,
+                    )
+                    .build(),
+            )
             .setMediaSourceFactory(mediaSourceFactory)
             // handleAudioFocus=true: pause on calls/transient loss, resume on
             // gain — standard music-app behaviour for the system media UI.
