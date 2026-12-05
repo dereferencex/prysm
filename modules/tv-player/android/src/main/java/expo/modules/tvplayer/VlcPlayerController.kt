@@ -85,6 +85,7 @@ class VlcPlayerController(
     private var isPlayingState = false
     private var durationMs: Long = 0L
     private var currentResizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT
+    private var decoderPreference = DecoderPreference.AUTO
 
     /**
      * Volatile flag checked by EVERY callback that accesses native VLC resources.
@@ -116,6 +117,10 @@ class VlcPlayerController(
 
     override fun setCallbacks(callbacks: PlayerController.Callbacks) {
         this.callbacks = callbacks
+    }
+
+    override fun setDecoderPreference(preference: DecoderPreference) {
+        decoderPreference = preference
     }
 
     override fun load(
@@ -152,7 +157,12 @@ class VlcPlayerController(
         options.add("--live-caching=3000")
         options.add("--http-caching=3000")
         options.add("--file-caching=3000")
-        options.add("--avcodec-hw=any")
+        val hardwareAcceleration = if (decoderPreference == DecoderPreference.SOFTWARE) {
+            "none"
+        } else {
+            "any"
+        }
+        options.add("--avcodec-hw=$hardwareAcceleration")
         options.add("--no-video-title-show")
         options.add("--no-osd")
 

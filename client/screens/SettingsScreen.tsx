@@ -168,6 +168,24 @@ const PLAYER_ENGINE_OPTIONS = [
   },
 ];
 
+const DECODER_PREFERENCE_OPTIONS = [
+  {
+    label: "Auto (Recommended)",
+    value: "auto" as const,
+    desc: "Let the player choose the best available decoder",
+  },
+  {
+    label: "Prefer hardware",
+    value: "hardware" as const,
+    desc: "Prioritize hardware decoding; fall back when needed",
+  },
+  {
+    label: "Prefer software",
+    value: "software" as const,
+    desc: "Prioritize software decoding; may use more battery",
+  },
+];
+
 const TV_INTERFACE_OPTIONS = [
   {
     label: "Auto (TV Devices)",
@@ -232,6 +250,8 @@ export default function SettingsScreen({
   const [showAutoRefreshModal, setShowAutoRefreshModal] = useState(false);
   const [showTextSizeModal, setShowTextSizeModal] = useState(false);
   const [showPlayerEngineModal, setShowPlayerEngineModal] = useState(false);
+  const [showDecoderPreferenceModal, setShowDecoderPreferenceModal] =
+    useState(false);
   const [showTvModeModal, setShowTvModeModal] = useState(false);
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [showDeletePlaylistModal, setShowDeletePlaylistModal] = useState(false);
@@ -435,11 +455,26 @@ export default function SettingsScreen({
     setShowPlayerEngineModal(false);
   };
 
+  const handleDecoderPreferenceSelect = (
+    value: typeof settings.decoderPreference,
+  ) => {
+    if (!isTV) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    updateSettings({ decoderPreference: value });
+    setShowDecoderPreferenceModal(false);
+  };
+
   const getPlayerEngineLabel = () => {
     const option = PLAYER_ENGINE_OPTIONS.find(
       (o) => o.value === settings.playerEngine,
     );
     return option?.label || "ExoPlayer (Media3)";
+  };
+
+  const getDecoderPreferenceLabel = () => {
+    const option = DECODER_PREFERENCE_OPTIONS.find(
+      (o) => o.value === settings.decoderPreference,
+    );
+    return option?.label || "Auto (Recommended)";
   };
 
   const getTextSizeLabel = () => {
@@ -774,6 +809,14 @@ export default function SettingsScreen({
                 subtitle="Choose playback engine for streams"
                 value={getPlayerEngineLabel()}
                 onPress={() => setShowPlayerEngineModal(true)}
+                showChevron
+              />
+              <SettingsRow
+                icon="hardware-chip-outline"
+                title="Decoder Preference"
+                subtitle="Choose hardware or software decoding priority"
+                value={getDecoderPreferenceLabel()}
+                onPress={() => setShowDecoderPreferenceModal(true)}
                 showChevron
               />
             </View>
@@ -1473,6 +1516,52 @@ export default function SettingsScreen({
                   </ThemedText>
                 </View>
                 {settings.playerEngine === option.value ? (
+                  <Ionicons name="checkmark" size={20} color={theme.primary} />
+                ) : null}
+              </FocusableOption>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showDecoderPreferenceModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDecoderPreferenceModal(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setShowDecoderPreferenceModal(false)}
+          focusable={!isTV}
+        >
+          <View
+            style={[
+              styles.modalContent,
+              { backgroundColor: theme.backgroundDefault },
+            ]}
+          >
+            <ThemedText type="h4" style={styles.modalTitle}>
+              Decoder Preference
+            </ThemedText>
+            {DECODER_PREFERENCE_OPTIONS.map((option, idx) => (
+              <FocusableOption
+                key={option.value}
+                onPress={() => handleDecoderPreferenceSelect(option.value)}
+                isSelected={settings.decoderPreference === option.value}
+                accessibilityLabel={option.label}
+                hasTVPreferredFocus={isTV && idx === 0}
+              >
+                <View style={{ flex: 1 }}>
+                  <ThemedText type="body">{option.label}</ThemedText>
+                  <ThemedText
+                    type="caption"
+                    style={{ color: theme.textSecondary }}
+                  >
+                    {option.desc}
+                  </ThemedText>
+                </View>
+                {settings.decoderPreference === option.value ? (
                   <Ionicons name="checkmark" size={20} color={theme.primary} />
                 ) : null}
               </FocusableOption>

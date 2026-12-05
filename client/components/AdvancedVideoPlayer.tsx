@@ -128,6 +128,7 @@ export interface AdvancedVideoPlayerProps {
   autoPlay?: boolean;
   backgroundPlay?: boolean;
   playerEngine?: "exoplayer" | "vlc";
+  decoderPreference?: "auto" | "hardware" | "software";
   drm?: DRMConfig;
   headers?: Record<string, string>;
   qualities?: VideoQuality[];
@@ -189,6 +190,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   autoPlay = true,
   backgroundPlay = false,
   playerEngine: defaultEngine = "exoplayer",
+  decoderPreference = "auto",
   headers,
   drm,
   qualities: propQualities = [],
@@ -617,11 +619,12 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
           drmLicenseKey: drm?.licenseKey,
           drmHeaders: drm?.headers,
           drmPssh: drm?.pssh,
+          decoderPreference,
           autoPlay: true,
         });
       }
     },
-    [channelId, currentSource, headers, drm],
+    [channelId, currentSource, headers, drm, decoderPreference],
   );
 
   // ── Native player load ────────────────────────────────────────────────────
@@ -638,9 +641,17 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       drmLicenseKey: drm?.licenseKey,
       drmHeaders: drm?.headers,
       drmPssh: drm?.pssh,
+      decoderPreference,
       autoPlay,
     });
-  }, [currentSource, headers, drm, autoPlay, activePlayerEngine]);
+  }, [
+    currentSource,
+    headers,
+    drm,
+    decoderPreference,
+    autoPlay,
+    activePlayerEngine,
+  ]);
 
   // Run loadSource whenever these values change, but guard on native readiness.
   useEffect(() => {

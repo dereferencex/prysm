@@ -175,6 +175,10 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
         }
     }
 
+    fun setDecoderPreference(preference: String?) {
+        playerManager.setDecoderPreference(preference)
+    }
+
     // Keeps playerEngine in sync with the authoritative manager state, hides
     // media3's black shutter when VLC owns the surface (media3 only ever hides
     // it for ExoPlayer's first frame, which fully blacked out VLC video on

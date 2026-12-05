@@ -86,6 +86,7 @@ export const USER_AGENT_STRINGS: Record<UserAgent, string> = {
 };
 
 export type PlayerEngine = "exoplayer" | "vlc";
+export type DecoderPreference = "auto" | "hardware" | "software";
 
 export interface AppSettings {
   autoPlay: boolean;
@@ -101,6 +102,7 @@ export interface AppSettings {
   lastCategoryByPlaylist: Record<string, string>;
   textSize: TextSizeOption;
   playerEngine: PlayerEngine;
+  decoderPreference: DecoderPreference;
   /** Master EPG kill-switch. On by default; auto-enabled when url-tvg is detected. */
   showEpg: boolean;
   /** Show Now/Next badges on channel cards. */
@@ -128,6 +130,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lastCategoryByPlaylist: {},
   textSize: "medium",
   playerEngine: "exoplayer",
+  decoderPreference: "auto",
   showEpg: true,
   showEpgInCards: true,
   showEpgInPlayer: true,

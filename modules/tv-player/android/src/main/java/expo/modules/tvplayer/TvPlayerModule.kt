@@ -84,8 +84,10 @@ class TvPlayerModule : Module() {
                                                  if (k is String && v is String) k to v else null
                                              }?.toMap()
                 val drmPssh            = params["drmPssh"] as? String
+                val decoderPreference = params["decoderPreference"] as? String
                 val autoPlay           = params["autoPlay"] as? Boolean ?: true
 
+                view.setDecoderPreference(decoderPreference)
                 view.load(url, headers, drmType, drmLicenseUrl, drmLicenseKey, drmHeaders, drmPssh, autoPlay)
             }
 

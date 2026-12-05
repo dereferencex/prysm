@@ -30,6 +30,7 @@ import androidx.media3.exoplayer.drm.ExoMediaDrm
 import androidx.media3.exoplayer.drm.FrameworkMediaDrm
 import androidx.media3.exoplayer.drm.HttpMediaDrmCallback
 import androidx.media3.exoplayer.drm.MediaDrmCallback
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaPeriod
 import androidx.media3.exoplayer.source.MediaSource
@@ -391,6 +392,7 @@ class ExoPlayerController(
 ) : PlayerController {
 
     private var exoPlayer: ExoPlayer? = null
+    private var decoderPreference = DecoderPreference.AUTO
     private var callbacks: PlayerController.Callbacks? = null
     private var surfaceView: SurfaceView? = null
     private var textureView: TextureView? = null
@@ -433,6 +435,10 @@ class ExoPlayerController(
 
     override fun setCallbacks(callbacks: PlayerController.Callbacks) {
         this.callbacks = callbacks
+    }
+
+    override fun setDecoderPreference(preference: DecoderPreference) {
+        decoderPreference = preference
     }
 
     override fun load(
@@ -774,8 +780,20 @@ class ExoPlayerController(
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
+        val codecSelector = when (decoderPreference) {
+            DecoderPreference.HARDWARE -> MediaCodecSelector { mimeType, secure, tunneling ->
+                MediaCodecSelector.DEFAULT
+                    .getDecoderInfos(mimeType, secure, tunneling)
+                    .sortedBy { it.softwareOnly }
+            }
+            DecoderPreference.SOFTWARE -> MediaCodecSelector.PREFER_SOFTWARE
+            DecoderPreference.AUTO -> MediaCodecSelector.DEFAULT
+        }
+
         val renderersFactory = DefaultRenderersFactory(context)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setMediaCodecSelector(codecSelector)
+            .setEnableDecoderFallback(true)
 
         val trackSelector = DefaultTrackSelector(context).apply {
             setParameters(

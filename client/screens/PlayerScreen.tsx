@@ -302,6 +302,7 @@ export default function PlayerScreen() {
         autoPlay={settings.autoPlay}
         backgroundPlay={settings.backgroundPlay}
         playerEngine={settings.playerEngine}
+        decoderPreference={settings.decoderPreference}
         drm={drmConfig}
         headers={streamHeaders}
         qualities={DEFAULT_QUALITIES}

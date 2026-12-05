@@ -21,6 +21,8 @@ export interface TvPlayerLoadParams {
   drmHeaders?: Record<string, string>;
   /** Raw base64 PSSH initialization data (passed as DRM init data, not as a URL). */
   drmPssh?: string;
+  /** Decoder priority for both supported Android player engines. */
+  decoderPreference?: "auto" | "hardware" | "software";
   autoPlay?: boolean;
 }
 

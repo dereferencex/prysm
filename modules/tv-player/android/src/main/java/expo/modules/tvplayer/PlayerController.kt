@@ -65,5 +65,6 @@ interface PlayerController {
     fun isPlaying(): Boolean
 
     fun setCallbacks(callbacks: Callbacks)
+    fun setDecoderPreference(preference: DecoderPreference) {}
     fun release()
 }

@@ -15,6 +15,7 @@ class PlayerManager(
     }
 
     private var currentEngine: PlayerEngine = PlayerEngine.EXOPLAYER
+    private var decoderPreference = DecoderPreference.AUTO
     private var exoController: ExoPlayerController? = null
     private var vlcController: VlcPlayerController? = null
     private var activeController: PlayerController? = null
@@ -49,6 +50,16 @@ class PlayerManager(
     }
 
     fun getCurrentEngine(): PlayerEngine = currentEngine
+
+    fun setDecoderPreference(value: String?) {
+        val preference = DecoderPreference.from(value)
+        if (preference == decoderPreference) return
+
+        decoderPreference = preference
+        exoController?.setDecoderPreference(preference)
+        vlcController?.setDecoderPreference(preference)
+        Log.d(TAG, "Decoder preference set to $preference")
+    }
 
     fun switchEngine(newEngine: PlayerEngine) {
         if (isSwitching) {
@@ -251,7 +262,7 @@ class PlayerManager(
     }
 
     private fun getOrCreateController(engine: PlayerEngine): PlayerController {
-        return when (engine) {
+        val controller = when (engine) {
             PlayerEngine.EXOPLAYER -> {
                 if (exoController == null) {
                     exoController = ExoPlayerController(context)
@@ -265,6 +276,8 @@ class PlayerManager(
                 vlcController!!
             }
         }
+        controller.setDecoderPreference(decoderPreference)
+        return controller
     }
 
     private inner class ForwardingCallbacks(
