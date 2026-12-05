@@ -288,8 +288,6 @@ export function LogCapture(): null {
     // source="native". stopLogcatCapture() is idempotent, so the cleanup
     // below always calls it — even if unmount happens before start()
     // resolves (otherwise an orphaned `logcat` process would keep running).
-    void startLogcatCapture();
-
     const removeLogcatListener = addLogcatLineListener((event) => {
       for (const raw of event.lines) {
         const parsed = parseLogcatLine(raw);
@@ -303,6 +301,9 @@ export function LogCapture(): null {
         });
       }
     });
+    // Attach before starting so the reader's first batch cannot race the
+    // event listener registration.
+    void startLogcatCapture();
 
     // Flush the ring buffer to disk whenever the app leaves the
     // foreground, so a crash/force-stop doesn't lose the last lines.

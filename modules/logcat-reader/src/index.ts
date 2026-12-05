@@ -44,12 +44,57 @@ const LogcatReaderModule =
     ? requireOptionalNativeModule<LogcatReaderModuleType>("LogcatReader")
     : null;
 
-export function startLogcatCapture(): Promise<boolean> {
-  if (!LogcatReaderModule) return Promise.resolve(false);
-  return LogcatReaderModule.start().catch(() => false);
+export type LogcatCaptureStatus = "starting" | "active" | "unavailable";
+
+let captureStatus: LogcatCaptureStatus =
+  Platform.OS === "android" ? "starting" : "unavailable";
+const statusListeners = new Set<(status: LogcatCaptureStatus) => void>();
+
+function updateCaptureStatus(status: LogcatCaptureStatus): void {
+  captureStatus = status;
+  for (const listener of statusListeners) {
+    try {
+      listener(status);
+    } catch (error) {
+      console.warn("Logcat status listener failed:", error);
+    }
+  }
+}
+
+export function getLogcatCaptureStatus(): LogcatCaptureStatus {
+  return captureStatus;
+}
+
+export function addLogcatCaptureStatusListener(
+  listener: (status: LogcatCaptureStatus) => void,
+): () => void {
+  statusListeners.add(listener);
+  try {
+    listener(captureStatus);
+  } catch (error) {
+    console.warn("Logcat status listener failed:", error);
+  }
+  return () => statusListeners.delete(listener);
+}
+
+export async function startLogcatCapture(): Promise<boolean> {
+  if (!LogcatReaderModule) {
+    updateCaptureStatus("unavailable");
+    return false;
+  }
+  updateCaptureStatus("starting");
+  try {
+    const started = await LogcatReaderModule.start();
+    updateCaptureStatus(started ? "active" : "unavailable");
+    return started;
+  } catch {
+    updateCaptureStatus("unavailable");
+    return false;
+  }
 }
 
 export function stopLogcatCapture(): Promise<void> {
+  updateCaptureStatus("unavailable");
   if (!LogcatReaderModule) return Promise.resolve();
   return LogcatReaderModule.stop().catch(() => {});
 }

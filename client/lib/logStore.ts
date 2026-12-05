@@ -109,6 +109,7 @@ const listeners = new Set<() => void>();
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 let persistPending = false;
 let persistedLoaded = false;
+let persistenceQueue: Promise<void> = Promise.resolve();
 
 let notifyTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -152,13 +153,16 @@ function scheduleNotify(): void {
   }, NOTIFY_THROTTLE_MS);
 }
 
-async function persistToStorage(): Promise<void> {
-  try {
-    const snapshot = entries.slice(-PERSIST_MAX_ENTRIES);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-  } catch {
+function queueStorageOperation(operation: () => Promise<void>): void {
+  persistenceQueue = persistenceQueue.then(operation, operation).catch(() => {
     // Persistence must never break the capture pipeline.
-  }
+  });
+}
+
+function persistToStorage(): void {
+  const snapshot = entries.slice(-PERSIST_MAX_ENTRIES);
+  const serialized = JSON.stringify(snapshot);
+  queueStorageOperation(() => AsyncStorage.setItem(STORAGE_KEY, serialized));
 }
 
 /**
@@ -205,7 +209,7 @@ export function flushLogs(): void {
     persistTimer = null;
   }
   persistPending = false;
-  void persistToStorage();
+  persistToStorage();
 }
 
 /** Append a new entry. Trims to {@link MAX_ENTRIES} and notifies listeners.
@@ -249,7 +253,7 @@ export function clearLogs(): void {
     persistTimer = null;
     persistPending = false;
   }
-  void AsyncStorage.removeItem(STORAGE_KEY);
+  queueStorageOperation(() => AsyncStorage.removeItem(STORAGE_KEY));
   scheduleNotify();
 }
 

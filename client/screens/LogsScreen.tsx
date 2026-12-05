@@ -1,13 +1,32 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View, FlatList, Share, Platform } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Alert,
+  StyleSheet,
+  View,
+  FlatList,
+  Share,
+  Platform,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as FileSystemLegacy from "expo-file-system/legacy";
+import * as Clipboard from "expo-clipboard";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { TVFocusablePressable } from "@/components/TVFocusablePressable";
+import {
+  addLogcatCaptureStatusListener,
+  getLogcatCaptureStatus,
+  startLogcatCapture,
+  type LogcatCaptureStatus,
+} from "../../modules/logcat-reader/src";
 import {
   appendLog,
   clearLogs,
@@ -22,6 +41,7 @@ import {
 } from "@/lib/logStore";
 
 const isTV = Platform.isTV;
+type ThemeColors = ReturnType<typeof useTheme>["theme"];
 
 const LEVEL_COLORS: Record<LogLevel, string> = {
   debug: "#6B7280",
@@ -56,38 +76,56 @@ const LEVEL_FILL: Record<LogLevel, string> = {
 
 function formatTs(ts: number): string {
   const d = new Date(ts);
+  const monthDay = `${(d.getMonth() + 1).toString().padStart(2, "0")}-${d
+    .getDate()
+    .toString()
+    .padStart(2, "0")}`;
   const hh = d.getHours().toString().padStart(2, "0");
   const mm = d.getMinutes().toString().padStart(2, "0");
   const ss = d.getSeconds().toString().padStart(2, "0");
   const ms = d.getMilliseconds().toString().padStart(3, "0");
-  return `${hh}:${mm}:${ss}.${ms}`;
+  return `${monthDay} ${hh}:${mm}:${ss}.${ms}`;
 }
 
 function buildPlainText(entries: LogEntry[]): string {
-  return entries
+  const ordered = entries.slice().sort((a, b) => a.ts - b.ts);
+  const body = ordered
     .map((e) => {
       const tag = e.tag ? ` [${e.tag}]` : "";
       return `${formatTs(e.ts)} ${e.level.toUpperCase().padEnd(5)} ${e.source}${tag} — ${e.message}`;
     })
     .join("\n");
+  return [
+    "Prysm log export",
+    `Exported: ${new Date().toISOString()}`,
+    `Entries: ${ordered.length}`,
+    "",
+    body,
+  ].join("\n");
 }
 
 export default function LogsScreen() {
   const { theme } = useTheme();
-  const navigation = useNavigation<any>();
 
   // Selector for "show this level and above". Starts with "debug" (all).
   const [minLevel, setMinLevel] = useState<LogLevel>("debug");
-  // Subscribe to store changes; bump a counter to trigger re-filter.
-  const [tick, setTick] = useState(0);
+  const [allEntries, setAllEntries] = useState<LogEntry[]>(getLogs);
   const [toast, setToast] = useState<string | null>(null);
+  const [captureStatus, setCaptureStatus] = useState<LogcatCaptureStatus>(
+    getLogcatCaptureStatus(),
+  );
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const unsub = subscribe(() => setTick((t) => t + 1));
-    return unsub;
+    const unsub = subscribe(() => setAllEntries(getLogs()));
+    const unsubscribeStatus = addLogcatCaptureStatusListener(setCaptureStatus);
+    return () => {
+      unsub();
+      unsubscribeStatus();
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
   }, []);
 
-  const allEntries = useMemo<LogEntry[]>(() => getLogs(), [tick]);
   const filteredEntries = useMemo<LogEntry[]>(
     () =>
       minLevel === "debug"
@@ -102,37 +140,48 @@ export default function LogsScreen() {
   );
 
   const showToast = useCallback((msg: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(msg);
-    setTimeout(() => setToast(null), 1800);
+    toastTimer.current = setTimeout(() => {
+      toastTimer.current = null;
+      setToast(null);
+    }, 2200);
   }, []);
 
+  const handleRetryLogcat = useCallback(async () => {
+    const started = await startLogcatCapture();
+    showToast(
+      started ? "Native logcat connected" : "Native logcat is unavailable",
+    );
+  }, [showToast]);
+
   const handleCopy = useCallback(async () => {
-    // Without @react-native-clipboard/clipboard in deps, Share IS the
-    // standard "send me this text" affordance on Android — opens the
-    // system share sheet so the user can paste into Telegram/email etc.
-    try {
-      const text = buildPlainText(displayEntries);
-      if (typeof Share?.share === "function") {
-        await Share.share({ message: text, title: "Prysm logs" });
-        showToast(`Share sheet for ${displayEntries.length} entries`);
-      } else {
-        showToast("Share unavailable on this device");
-      }
-    } catch {
-      showToast("Copy failed");
+    if (filteredEntries.length === 0) {
+      showToast("No log entries to copy");
+      return;
     }
-  }, [displayEntries, showToast]);
+    try {
+      await Clipboard.setStringAsync(buildPlainText(filteredEntries));
+      showToast(`Copied ${filteredEntries.length} entries`);
+    } catch {
+      showToast("Could not copy logs");
+    }
+  }, [filteredEntries, showToast]);
 
   const handleSaveFile = useCallback(async () => {
+    if (filteredEntries.length === 0) {
+      showToast("No log entries to export");
+      return;
+    }
+    const text = buildPlainText(filteredEntries);
     if (Platform.OS !== "android" || !FileSystemLegacy.StorageAccessFramework) {
-      // Fallback: Share as plain text.
       try {
         await Share.share({
-          message: buildPlainText(displayEntries),
+          message: text,
           title: "Prysm logs",
         });
       } catch {
-        showToast("Save unavailable");
+        showToast("Could not export logs");
       }
       return;
     }
@@ -140,7 +189,7 @@ export default function LogsScreen() {
       const SAF = FileSystemLegacy.StorageAccessFramework;
       const perms = await SAF.requestDirectoryPermissionsAsync();
       if (!perms.granted) {
-        showToast("No folder selected");
+        showToast("Export cancelled");
         return;
       }
       const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
@@ -150,95 +199,148 @@ export default function LogsScreen() {
         filename,
         "text/plain",
       );
-      await SAF.writeAsStringAsync(fileUri, buildPlainText(displayEntries), {
+      await SAF.writeAsStringAsync(fileUri, text, {
         encoding: FileSystemLegacy.EncodingType.UTF8,
       });
-      showToast(`Saved ${filename}`);
+      showToast(`Exported ${filename}`);
     } catch (e: any) {
-      showToast(`Save failed: ${e?.message ?? "unknown"}`);
+      showToast(`Export failed: ${e?.message ?? "unknown error"}`);
     }
-  }, [displayEntries, showToast]);
-
-  const handleOpenFolder = useCallback(async () => {
-    // Best-effort: opens the system Files app so the user can locate the
-    // file they saved via handleSaveFile. Some TV boxes don't have a
-    // file manager, hence the try/catch.
-    if (Platform.OS !== "android") {
-      showToast("Only on Android");
-      return;
-    }
-    try {
-      const IntentLauncher = require("expo-intent-launcher").default;
-      await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
-        type: "resource/folder",
-      } as any).catch(() => {
-        // Fall back to the documents picker.
-        return IntentLauncher.startActivityAsync(
-          "android.intent.action.GET_CONTENT",
-          { type: "*/*" } as any,
-        );
-      });
-    } catch (e: any) {
-      showToast(`Open folder failed: ${e?.message ?? "unknown"}`);
-    }
-  }, [showToast]);
+  }, [filteredEntries, showToast]);
 
   const handleClear = useCallback(() => {
-    clearLogs();
-    appendLog({
-      ts: Date.now(),
-      level: "info",
-      source: "js",
-      tag: "LogsScreen",
-      message: "Log buffer cleared",
-    });
-    showToast("Logs cleared");
+    Alert.alert(
+      "Clear all logs?",
+      "This removes current and saved entries. Pending crash reports are kept.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Clear logs",
+          style: "destructive",
+          onPress: () => {
+            clearLogs();
+            appendLog({
+              ts: Date.now(),
+              level: "info",
+              source: "js",
+              tag: "LogsScreen",
+              message: "Log buffer cleared",
+            });
+            showToast("Logs cleared");
+          },
+        },
+      ],
+    );
   }, [showToast]);
 
-  const headerRight = useMemo(
-    () => (
-      <View style={styles.headerActions}>
-        <HeaderButton
-          icon="copy-outline"
-          label="Copy"
-          onPress={handleCopy}
-          theme={theme}
-        />
-        <HeaderButton
-          icon="download-outline"
-          label="Save"
-          onPress={handleSaveFile}
-          theme={theme}
-        />
-        <HeaderButton
-          icon="folder-open-outline"
-          label="Folder"
-          onPress={handleOpenFolder}
-          theme={theme}
-          tvOnly
-        />
-        <HeaderButton
-          icon="trash-outline"
-          label="Clear"
-          onPress={handleClear}
-          theme={theme}
-          destructive
-        />
-      </View>
-    ),
-    [handleCopy, handleSaveFile, handleOpenFolder, handleClear, theme],
-  );
-
-  // Set the nav header right action.
-  useEffect(() => {
-    navigation.setOptions({
-      headerTitle: "Logs",
-      headerRight: () => headerRight,
-    });
-  }, [navigation, headerRight]);
+  const captureColor =
+    captureStatus === "active"
+      ? theme.success
+      : captureStatus === "starting"
+        ? theme.primary
+        : theme.error;
+  const captureLabel =
+    captureStatus === "active"
+      ? "LIVE"
+      : captureStatus === "starting"
+        ? "STARTING"
+        : "UNAVAILABLE";
+  const captureDescription =
+    captureStatus === "active"
+      ? "Native logcat, player, app and network events"
+      : captureStatus === "starting"
+        ? "Connecting to this app's native logcat"
+        : Platform.OS === "android"
+          ? "Native logcat unavailable; app and network logs still work"
+          : "Native logcat is Android-only; app and network logs still work";
+  const canRetryLogcat =
+    captureStatus === "unavailable" && Platform.OS === "android";
 
   return (
     <View style={[styles.root, { backgroundColor: theme.backgroundRoot }]}>
+      <View
+        style={[
+          styles.summaryCard,
+          isTV && styles.summaryCardTv,
+          { backgroundColor: theme.backgroundDefault },
+        ]}
+      >
+        <View
+          style={[styles.statusIcon, { backgroundColor: `${captureColor}20` }]}
+        >
+          <Ionicons name="pulse-outline" size={22} color={captureColor} />
+        </View>
+        <View style={styles.summaryCopy}>
+          <ThemedText type="h4">Live diagnostics</ThemedText>
+          <ThemedText
+            type="caption"
+            style={[styles.summaryDescription, { color: theme.textSecondary }]}
+          >
+            {captureDescription}
+          </ThemedText>
+        </View>
+        {canRetryLogcat ? (
+          <TVFocusablePressable
+            onPress={handleRetryLogcat}
+            accessibilityRole="button"
+            accessibilityLabel="Retry native logcat"
+            baseStyle={[
+              styles.retryButton,
+              { backgroundColor: `${theme.primary}20` },
+            ]}
+            focusedStyle={styles.actionButtonFocused}
+          >
+            <Ionicons name="refresh-outline" size={16} color={theme.primary} />
+            <ThemedText style={[styles.retryText, { color: theme.primary }]}>
+              Retry
+            </ThemedText>
+          </TVFocusablePressable>
+        ) : (
+          <View
+            style={[
+              styles.statusBadge,
+              { backgroundColor: `${captureColor}20` },
+            ]}
+            accessibilityLabel={`Native logcat capture ${captureLabel.toLowerCase()}`}
+          >
+            <View
+              style={[styles.statusDot, { backgroundColor: captureColor }]}
+            />
+            <ThemedText style={[styles.statusText, { color: captureColor }]}>
+              {captureLabel}
+            </ThemedText>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.actionRow}>
+        <ActionButton
+          icon="copy-outline"
+          label="Copy"
+          detail="Clipboard"
+          onPress={handleCopy}
+          theme={theme}
+          disabled={filteredEntries.length === 0}
+        />
+        <ActionButton
+          icon="download-outline"
+          label="Export"
+          detail={Platform.OS === "android" ? "Save .txt" : "Share text"}
+          onPress={handleSaveFile}
+          theme={theme}
+          disabled={filteredEntries.length === 0}
+        />
+        <ActionButton
+          icon="trash-outline"
+          label="Clear"
+          detail="All logs"
+          onPress={handleClear}
+          theme={theme}
+          destructive
+          disabled={allEntries.length === 0}
+        />
+      </View>
+
       {/* Filter bar */}
       <View
         style={[
@@ -251,12 +353,10 @@ export default function LogsScreen() {
         ]}
       >
         {LEVEL_ORDER.map((lvl) => {
-          const active = minLevel === lvl || levelAtLeast(minLevel, lvl);
           return (
             <FilterChip
               key={lvl}
               label={LEVEL_LABELS[lvl]}
-              active={active}
               color={LEVEL_COLORS[lvl]}
               fill={LEVEL_FILL[lvl]}
               onPress={() => setMinLevel(lvl)}
@@ -274,7 +374,7 @@ export default function LogsScreen() {
               { color: theme.textSecondary },
             ]}
           >
-            {filteredEntries.length}/{MAX_ENTRIES}
+            {filteredEntries.length} shown · {allEntries.length}/{MAX_ENTRIES}
           </ThemedText>
         </View>
       </View>
@@ -370,8 +470,8 @@ export default function LogsScreen() {
               ]}
               numberOfLines={isTV ? 3 : undefined}
             >
-              No log entries yet. Reproduce a bug with the app open and they
-              will show up here.
+              No entries match this filter. Try a lower severity or reproduce
+              the issue with the app open.
             </ThemedText>
           </View>
         }
@@ -397,46 +497,64 @@ export default function LogsScreen() {
 
 // ── Helper components ─────────────────────────────────────────────────────
 
-function HeaderButton({
+function ActionButton({
   icon,
   label,
+  detail,
   onPress,
   theme,
   destructive,
-  tvOnly,
+  disabled,
+  hasTVPreferredFocus,
 }: {
-  icon: string;
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
+  detail: string;
   onPress: () => void;
-  theme: any;
+  theme: ThemeColors;
   destructive?: boolean;
-  tvOnly?: boolean;
+  disabled?: boolean;
+  hasTVPreferredFocus?: boolean;
 }) {
-  if (tvOnly && !isTV) return null;
   const color = destructive ? theme.error : theme.primary;
   return (
     <TVFocusablePressable
       onPress={onPress}
-      baseStyle={[styles.headerBtn, isTV && styles.headerBtnTv]}
+      disabled={disabled}
+      hasTVPreferredFocus={hasTVPreferredFocus}
+      accessibilityRole="button"
+      accessibilityHint={detail}
+      baseStyle={[
+        styles.actionButton,
+        isTV && styles.actionButtonTv,
+        {
+          backgroundColor: theme.backgroundDefault,
+          opacity: disabled ? 0.45 : 1,
+        },
+      ]}
       focusedStyle={{
-        ...styles.headerBtnFocused,
+        ...styles.actionButtonFocused,
         backgroundColor: theme.backgroundSecondary,
       }}
       accessibilityLabel={label}
+      testID={`logs-action-${label.toLowerCase()}`}
     >
-      <Ionicons name={icon as any} size={isTV ? 24 : 18} color={color} />
-      {!isTV && (
-        <ThemedText style={[styles.headerBtnLabel, { color }]}>
-          {label}
+      <Ionicons name={icon} size={20} color={color} />
+      <View style={styles.actionCopy}>
+        <ThemedText style={[styles.actionLabel, { color }]}>{label}</ThemedText>
+        <ThemedText
+          type="caption"
+          style={[styles.actionDetail, { color: theme.textSecondary }]}
+        >
+          {detail}
         </ThemedText>
-      )}
+      </View>
     </TVFocusablePressable>
   );
 }
 
 function FilterChip({
   label,
-  active,
   color,
   fill,
   onPress,
@@ -445,12 +563,11 @@ function FilterChip({
   hasTVPreferredFocus,
 }: {
   label: string;
-  active: boolean;
   color: string;
   fill: string;
   onPress: () => void;
   selected: boolean;
-  theme: any;
+  theme: ThemeColors;
   hasTVPreferredFocus?: boolean;
 }) {
   return (
@@ -496,6 +613,103 @@ function FilterChip({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  summaryCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 76,
+    marginHorizontal: Spacing.md,
+    marginTop: Spacing.md,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.md,
+    gap: Spacing.md,
+  },
+  summaryCardTv: {
+    minHeight: 96,
+    marginHorizontal: Spacing["2xl"],
+    marginTop: Spacing.lg,
+    padding: Spacing.lg,
+  },
+  statusIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: BorderRadius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  summaryCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  summaryDescription: {
+    marginTop: 2,
+  },
+  statusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 6,
+    borderRadius: BorderRadius.full,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  statusText: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.6,
+  },
+  retryButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    minHeight: 40,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: BorderRadius.full,
+  },
+  retryText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+    marginHorizontal: Spacing.md,
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  actionButton: {
+    flex: 1,
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.sm,
+  },
+  actionButtonTv: {
+    minHeight: 72,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.md,
+  },
+  actionButtonFocused: {
+    transform: [{ scale: 1.04 }],
+  },
+  actionCopy: {
+    alignItems: "flex-start",
+  },
+  actionLabel: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  actionDetail: {
+    fontSize: 10,
+    lineHeight: 14,
   },
   filterBar: {
     flexDirection: "row",
@@ -556,8 +770,8 @@ const styles = StyleSheet.create({
   listContentTv: { paddingHorizontal: Spacing["2xl"] },
   entry: {
     flexDirection: "row",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingVertical: 10,
+    paddingHorizontal: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "rgba(255,255,255,0.04)",
   },
@@ -603,8 +817,8 @@ const styles = StyleSheet.create({
   },
   sourceChipTv: { fontSize: 13 },
   entryText: {
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 18,
     fontFamily: "monospace",
   },
   entryTextTv: { fontSize: 15, lineHeight: 22 },
@@ -620,33 +834,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   emptyTextTv: { fontSize: 17, lineHeight: 24 },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.xs,
-  },
-  headerBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.sm,
-  },
-  headerBtnTv: {
-    width: 56,
-    height: 56,
-    justifyContent: "center",
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.md,
-  },
-  headerBtnFocused: {
-    transform: [{ scale: 1.06 }],
-  },
-  headerBtnLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
   toastWrap: {
     position: "absolute",
     bottom: 24,

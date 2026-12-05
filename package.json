@@ -27,6 +27,7 @@
     "expo": "~58.1.1",
     "expo-application": "~58.1.2",
     "expo-blur": "~58.0.6",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",
     "expo-document-picker": "~58.0.5",

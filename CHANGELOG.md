@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ---
 
+## [Unreleased]
+
+### Changed
+- Improved log diagnostics with explicit native capture status, restart recovery,
+  clearer filtering, and direct copy / text export actions.
+
 ## [1.5.1] — 2026-11-28
 
 ### Added

@@ -9,8 +9,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -33,8 +37,9 @@ import java.io.InputStreamReader
  * the lines into the shared ring buffer (client/lib/logStore.ts) with
  * source="native".
  *
- * The reader keeps running for the lifetime of the JS bundle. Calling
- * stop() kills the subprocess and joins the reader coroutine.
+ * The reader keeps running for the lifetime of the JS bundle and restarts if
+ * the subprocess exits unexpectedly. Calling stop() closes the subprocess
+ * stream so a blocked read can finish promptly.
  */
 class LogcatReaderModule : Module() {
   companion object {
@@ -47,9 +52,13 @@ class LogcatReaderModule : Module() {
 
     /** ...or once this many ms have passed since the last flush. */
     private const val FLUSH_INTERVAL_MS = 200L
+
+    /** Back off briefly when logcat exits or is temporarily unavailable. */
+    private const val RESTART_DELAY_MS = 1_000L
   }
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private val readerLock = Any()
   private var readerJob: Job? = null
   private var logcatProcess: java.lang.Process? = null
 
@@ -60,9 +69,9 @@ class LogcatReaderModule : Module() {
 
     AsyncFunction("start") { promise: Promise ->
       try {
-        startReader()
-        promise.resolve(true)
-      } catch (_: Exception) {
+        promise.resolve(startReader())
+      } catch (e: Exception) {
+        android.util.Log.w(TAG, "Unable to start logcat reader", e)
         promise.resolve(false)
       }
     }
@@ -71,7 +80,8 @@ class LogcatReaderModule : Module() {
       try {
         stopReader()
         promise.resolve(Unit)
-      } catch (_: Exception) {
+      } catch (e: Exception) {
+        android.util.Log.w(TAG, "Unable to stop logcat reader cleanly", e)
         promise.resolve(Unit)
       }
     }
@@ -79,12 +89,10 @@ class LogcatReaderModule : Module() {
     OnStartObserving {
       // Trigger an initial reader start when the JS listener attaches,
       // so callers that only addListener don't need to remember start().
-      if (readerJob == null) {
-        try {
-          startReader()
-        } catch (_: Exception) {
-          // Best effort; JS will get nothing until start() succeeds.
-        }
+      try {
+        startReader()
+      } catch (e: Exception) {
+        android.util.Log.w(TAG, "Unable to start logcat reader for observer", e)
       }
     }
 
@@ -95,8 +103,8 @@ class LogcatReaderModule : Module() {
   }
 
   /** Begin streaming logcat lines from the current process. */
-  private fun startReader() {
-    if (readerJob != null) return
+  private fun startReader(): Boolean = synchronized(readerLock) {
+    if (readerJob?.isActive == true) return@synchronized true
 
     // Any app can read its own process's logcat lines without permission
     // since Android 4.1 (API 16); READ_LOGS is only for other apps'/system
@@ -109,73 +117,119 @@ class LogcatReaderModule : Module() {
         TAG,
         "logcat reading needs Android 7+; skipping on API ${Build.VERSION.SDK_INT}",
       )
-      return
+      return@synchronized false
     }
 
-    val pid = Process.myPid()
-    val cmd = arrayOf(
+    val proc = createLogcatProcess()
+    logcatProcess = proc
+    val job = scope.launch(start = CoroutineStart.LAZY) {
+      var currentProcess: java.lang.Process? = proc
+      try {
+        while (isActive) {
+          val activeProcess = currentProcess ?: try {
+            createLogcatProcess()
+          } catch (e: Exception) {
+            android.util.Log.w(TAG, "Logcat process exited; retrying", e)
+            delay(RESTART_DELAY_MS)
+            continue
+          }
+
+          synchronized(readerLock) {
+            if (!isActive) {
+              activeProcess.destroy()
+              return@launch
+            }
+            logcatProcess = activeProcess
+          }
+
+          try {
+            readLogcatProcess(activeProcess)
+          } catch (e: Exception) {
+            if (isActive) {
+              android.util.Log.w(TAG, "Logcat stream ended; retrying", e)
+            }
+          } finally {
+            activeProcess.destroy()
+            synchronized(readerLock) {
+              if (logcatProcess === activeProcess) logcatProcess = null
+            }
+          }
+
+          currentProcess = null
+          if (isActive) delay(RESTART_DELAY_MS)
+        }
+      } finally {
+        val currentJob = currentCoroutineContext().job
+        synchronized(readerLock) {
+          if (readerJob === currentJob) {
+            readerJob = null
+            logcatProcess?.destroy()
+            logcatProcess = null
+          }
+        }
+      }
+    }
+    readerJob = job
+    job.start()
+    true
+  }
+
+  private fun createLogcatProcess(): java.lang.Process {
+    return ProcessBuilder(
       "logcat",
       "-v", "threadtime",
-      "--pid", pid.toString(),
+      "--pid", Process.myPid().toString(),
       "--dividers",
     )
+      .redirectErrorStream(true)
+      .start()
+  }
 
-    val proc = Runtime.getRuntime().exec(cmd)
-    logcatProcess = proc
+  private suspend fun readLogcatProcess(proc: java.lang.Process) {
+    BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
+      val batch = ArrayList<String>(BATCH_MAX)
+      var lastFlushAt = System.currentTimeMillis()
 
-    readerJob = scope.launch {
-      try {
-        BufferedReader(InputStreamReader(proc.inputStream)).use { r ->
-          val batch = ArrayList<String>(BATCH_MAX)
-          var lastFlushAt = System.currentTimeMillis()
+      fun flushBatch() {
+        if (batch.isEmpty()) return
+        try {
+          sendEvent(EVENT_NAME, mapOf("lines" to batch.toList()))
+        } catch (e: Exception) {
+          android.util.Log.w(TAG, "Unable to deliver logcat batch", e)
+        }
+        batch.clear()
+        lastFlushAt = System.currentTimeMillis()
+      }
 
-          fun flushBatch() {
-            if (batch.isEmpty()) return
-            try {
-              sendEvent(EVENT_NAME, mapOf("lines" to batch.toList()))
-            } catch (_: Exception) {
-              // Event delivery may throw if no listeners / JS bridge
-              // is tearing down — suppress to avoid killing the reader.
-            }
-            batch.clear()
-            lastFlushAt = System.currentTimeMillis()
-          }
-
-          while (isActive && !Thread.currentThread().isInterrupted) {
-            val line = r.readLine() ?: break
-            batch.add(line)
-            if (batch.size >= BATCH_MAX ||
-              System.currentTimeMillis() - lastFlushAt >= FLUSH_INTERVAL_MS
-            ) {
-              flushBatch()
-            }
-          }
+      while (isActive) {
+        val line = reader.readLine() ?: break
+        batch.add(line)
+        if (batch.size >= BATCH_MAX ||
+          System.currentTimeMillis() - lastFlushAt >= FLUSH_INTERVAL_MS
+        ) {
           flushBatch()
         }
-      } catch (_: Exception) {
-        // Stream closed — fall through to cleanup.
-      } finally {
-        try {
-          proc.destroy()
-        } catch (_: Exception) {
-          // ignore
-        }
-        logcatProcess = null
-        readerJob = null
       }
+      flushBatch()
     }
   }
 
   private fun stopReader() {
-    readerJob?.cancel()
-    readerJob = null
-    logcatProcess?.let {
+    val (job, proc) = synchronized(readerLock) {
+      val currentJob = readerJob
+      val currentProcess = logcatProcess
+      readerJob = null
+      logcatProcess = null
+      currentJob to currentProcess
+    }
+    job?.cancel()
+    proc?.let {
       try {
         it.destroy()
-      } catch (_: Exception) {
-        // ignore
+        it.inputStream.close()
+      } catch (e: Exception) {
+        android.util.Log.w(TAG, "Unable to close logcat process stream", e)
       }
     }
-    logcatProcess = null
   }
 }

@@ -934,7 +934,7 @@ export default function SettingsScreen({
               <SettingsRow
                 icon="document-text-outline"
                 title="View Logs"
-                subtitle="In-app log viewer for bug reporting"
+                subtitle="Live app logs with copy and export for bug reports"
                 onPress={() => navigation.navigate("Logs")}
                 showChevron
               />
