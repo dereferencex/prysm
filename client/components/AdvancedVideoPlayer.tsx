@@ -364,7 +364,11 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   const MAX_VOD_DURATION_MS = 10 * 60 * 60 * 1000; // 10 hours
   const effectiveIsLive =
     durationMs > 0 && durationMs < MAX_VOD_DURATION_MS ? false : isLive;
-  const shouldShowSeekBar = !effectiveIsLive || showSeekBarOnLive;
+  // Channel metadata takes precedence so a finite live/DVR window doesn't
+  // bypass the user's setting. Direct network streams still use duration detection.
+  const shouldShowSeekBar = channelId
+    ? !isLive || showSeekBarOnLive
+    : !effectiveIsLive || showSeekBarOnLive;
   const [isBackgroundPlaying, setIsBackgroundPlaying] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [contentFit, setContentFit] = useState<ContentFit>("contain");
