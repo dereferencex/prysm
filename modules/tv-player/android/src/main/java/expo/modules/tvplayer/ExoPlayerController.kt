@@ -656,6 +656,7 @@ class ExoPlayerController(
     private fun buildPlayer() {
         releasePlayer(silent = true)
         released = false
+        lastWidevineSecurityLevel = null
 
         val streamMimeType = getStreamMimeType(currentUrl, forceHls = pendingHlsFallback)
         val isAudioStream = isDirectAudioStream(currentUrl)
@@ -714,6 +715,9 @@ class ExoPlayerController(
                     currentDrmLicenseUrl!!,
                     dataSourceFactory,
                 )
+                currentDrmHeaders?.forEach { (name, value) ->
+                    drmCallback.setKeyRequestProperty(name, value)
+                }
                 val isWidevine = currentDrmType!!.lowercase() == "widevine"
                 val drmUuid = if (isWidevine) C.WIDEVINE_UUID else C.PLAYREADY_UUID
 
@@ -733,11 +737,6 @@ class ExoPlayerController(
                         C.TRACK_TYPE_AUDIO,
                         C.TRACK_TYPE_VIDEO,
                     )
-                    .apply {
-                        if (!currentDrmHeaders.isNullOrEmpty()) {
-                            setKeyRequestParameters(currentDrmHeaders!!)
-                        }
-                    }
                     .build(drmCallback)
             }
 
@@ -1014,7 +1013,7 @@ class ExoPlayerController(
                 PlaybackException.ERROR_CODE_DRM_DISALLOWED_OPERATION ->
                     "DRM_ERROR: Operation not permitted by the DRM license (${error.errorCodeName})$levelSuffix"
                 PlaybackException.ERROR_CODE_DRM_SYSTEM_ERROR ->
-                    "DRM_ERROR: DRM system error — device may not support the required security level (${error.errorCodeName})$levelSuffix"
+                    "DRM_ERROR: DRM system error (${error.errorCodeName})$levelSuffix"
                 2006 ->
                     "DRM_ERROR: DRM session could not be opened (${error.errorCodeName})$levelSuffix"
                 PlaybackException.ERROR_CODE_DRM_DEVICE_REVOKED ->
