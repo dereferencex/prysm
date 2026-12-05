@@ -185,6 +185,7 @@ export default function NetworkPlayerScreen() {
         backgroundPlay={settings.backgroundPlay}
         playerEngine={settings.playerEngine}
         decoderPreference={settings.decoderPreference}
+        showSeekBarOnLive={settings.showSeekBarOnLive}
         // isLive is intentionally left at its default (true) here because network
         // streams are usually live. Users who need VOD playback can use PlayerScreen
         // via a playlist. Keeping it true avoids showing a misleading duration for

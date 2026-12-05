@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Added an opt-in setting to show the seek bar on live streams with a
+  seekable window.
+
 ### Changed
 - Improved log diagnostics with explicit native capture status, restart recovery,
   clearer filtering, and direct copy / text export actions.

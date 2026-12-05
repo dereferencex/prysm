@@ -340,6 +340,11 @@ export default function SettingsScreen({
     updateSettings({ backgroundPlay: value });
   };
 
+  const handleToggleSeekBarOnLive = (value: boolean) => {
+    if (!isTV) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    updateSettings({ showSeekBarOnLive: value });
+  };
+
   const handleToggleCategories = (value: boolean) => {
     if (!isTV) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     updateSettings({ showCategoryFilter: value });
@@ -794,6 +799,14 @@ export default function SettingsScreen({
                 isToggle
                 toggleValue={settings.backgroundPlay}
                 onToggle={handleToggleBackgroundPlay}
+              />
+              <SettingsRow
+                icon="radio-outline"
+                title="Seek Bar on Live Channels"
+                subtitle="Show for live streams with a seekable window"
+                isToggle
+                toggleValue={settings.showSeekBarOnLive}
+                onToggle={handleToggleSeekBarOnLive}
               />
               <SettingsRow
                 icon="options"

@@ -10,7 +10,6 @@ import {
   View,
   Pressable,
   Modal,
-  ActivityIndicator,
   ScrollView,
   Platform,
   ViewStyle,
@@ -30,6 +29,10 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  withRepeat,
+  withDelay,
+  cancelAnimation,
+  Easing,
   withSpring,
   runOnJS,
 } from "react-native-reanimated";
@@ -82,6 +85,49 @@ function formatTime(ms: number): string {
   if (h > 0)
     return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function BufferingAnimation({ color }: { color: string }) {
+  const firstPulse = useSharedValue(0);
+  const secondPulse = useSharedValue(0);
+
+  useEffect(() => {
+    const createPulse = () =>
+      withRepeat(
+        withTiming(1, { duration: 1200, easing: Easing.out(Easing.quad) }),
+        -1,
+        false,
+      );
+
+    firstPulse.value = createPulse();
+    secondPulse.value = withDelay(600, createPulse());
+
+    return () => {
+      cancelAnimation(firstPulse);
+      cancelAnimation(secondPulse);
+    };
+  }, [firstPulse, secondPulse]);
+
+  const firstRingStyle = useAnimatedStyle(() => ({
+    opacity: 1 - firstPulse.value,
+    transform: [{ scale: 0.35 + firstPulse.value }],
+  }));
+  const secondRingStyle = useAnimatedStyle(() => ({
+    opacity: 1 - secondPulse.value,
+    transform: [{ scale: 0.35 + secondPulse.value }],
+  }));
+
+  return (
+    <View style={st.bufferingAnimation}>
+      <Animated.View
+        style={[st.bufferingPulse, { borderColor: color }, firstRingStyle]}
+      />
+      <Animated.View
+        style={[st.bufferingPulse, { borderColor: color }, secondRingStyle]}
+      />
+      <View style={[st.bufferingCore, { backgroundColor: color }]} />
+    </View>
+  );
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -143,6 +189,7 @@ export interface AdvancedVideoPlayerProps {
   isFavorite?: boolean;
   onFavoritePress?: () => void;
   isLive?: boolean;
+  showSeekBarOnLive?: boolean;
 }
 
 type ContentFit = "contain" | "cover" | "fill";
@@ -205,6 +252,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   isFavorite,
   onFavoritePress,
   isLive = true,
+  showSeekBarOnLive = false,
 }: AdvancedVideoPlayerProps) {
   const { theme } = useTheme();
   useKeepAwake();
@@ -316,6 +364,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   const MAX_VOD_DURATION_MS = 10 * 60 * 60 * 1000; // 10 hours
   const effectiveIsLive =
     durationMs > 0 && durationMs < MAX_VOD_DURATION_MS ? false : isLive;
+  const shouldShowSeekBar = !effectiveIsLive || showSeekBarOnLive;
   const [isBackgroundPlaying, setIsBackgroundPlaying] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [contentFit, setContentFit] = useState<ContentFit>("contain");
@@ -1384,13 +1433,10 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
             }}
           />
 
-          {/* Loading / buffering spinner */}
+          {/* Loading / buffering animation */}
           {(isLoading || isBuffering) && !error ? (
             <View style={st.centerOverlay} pointerEvents="none">
-              <ActivityIndicator size="large" color={theme.primary} />
-              <ThemedText type="small" style={st.loadingText}>
-                {isLoading ? "Loading stream…" : "Buffering…"}
-              </ThemedText>
+              <BufferingAnimation color={theme.primary} />
             </View>
           ) : null}
 
@@ -1803,17 +1849,21 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
               >
                 {formatTime(seekDrag.active ? seekDragPreviewMs! : positionMs)}
               </ThemedText>
-              {durationMs <= 0 ? (
-                /* Unknown duration: non-interactive progress indicator */
+              {!shouldShowSeekBar ? (
+                <View style={st.seekBar} pointerEvents="none" />
+              ) : durationMs <= 0 ? (
+                /* Unknown-duration streams cannot be scrubbed. */
                 <View style={st.seekBar} pointerEvents="none">
                   <View style={st.seekBarTrack}>
-                    <View
-                      style={[
-                        st.seekBarFill,
-                        { width: "100%" },
-                        { backgroundColor: theme.primary },
-                      ]}
-                    />
+                    {!effectiveIsLive ? (
+                      <View
+                        style={[
+                          st.seekBarFill,
+                          { width: "100%" },
+                          { backgroundColor: theme.primary },
+                        ]}
+                      />
+                    ) : null}
                   </View>
                 </View>
               ) : (
@@ -2936,9 +2986,23 @@ const st = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.75)",
     zIndex: 10,
   },
-  loadingText: {
-    color: "#fff",
-    marginTop: Spacing.md,
+  bufferingAnimation: {
+    width: 56,
+    height: 56,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  bufferingPulse: {
+    position: "absolute",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+  },
+  bufferingCore: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   errorBox: {
     alignItems: "center",

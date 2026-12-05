@@ -103,6 +103,7 @@ export interface AppSettings {
   textSize: TextSizeOption;
   playerEngine: PlayerEngine;
   decoderPreference: DecoderPreference;
+  showSeekBarOnLive: boolean;
   /** Master EPG kill-switch. On by default; auto-enabled when url-tvg is detected. */
   showEpg: boolean;
   /** Show Now/Next badges on channel cards. */
@@ -131,6 +132,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   textSize: "medium",
   playerEngine: "exoplayer",
   decoderPreference: "auto",
+  showSeekBarOnLive: false,
   showEpg: true,
   showEpgInCards: true,
   showEpgInPlayer: true,
