@@ -20,6 +20,7 @@ class PlayerManager(
     private var activeController: PlayerController? = null
     private var callbacks: PlayerController.Callbacks? = null
     private var consecutiveErrorCount = 0
+    private var errorCountUrl: String? = null
     private var isSwitching = false
     private var lastLoadParams: LoadParams? = null
     private var pendingSurfaceView: SurfaceView? = null
@@ -109,7 +110,10 @@ class PlayerManager(
         drmPssh: String? = null,
         autoPlay: Boolean,
     ) {
-        consecutiveErrorCount = 0
+        if (errorCountUrl != url) {
+            errorCountUrl = url
+            consecutiveErrorCount = 0
+        }
         lastLoadParams = LoadParams(url, headers, drmType, drmLicenseUrl, drmLicenseKey, drmHeaders, drmPssh, autoPlay)
 
         if (activeController == null) {

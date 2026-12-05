@@ -368,6 +368,14 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   const consecutiveErrorCountRef = useRef(0);
   const currentEngineRef = useRef(activePlayerEngine);
   currentEngineRef.current = activePlayerEngine;
+  const errorCountSourceRef = useRef(currentSource);
+
+  useEffect(() => {
+    if (errorCountSourceRef.current !== currentSource) {
+      errorCountSourceRef.current = currentSource;
+      consecutiveErrorCountRef.current = 0;
+    }
+  }, [currentSource]);
 
   // Seek bar drag state — tracks the thumb position while the user is
   // dragging. When the drag ends we commit the seek to the player.
@@ -591,6 +599,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   const changePlayerEngine = useCallback(
     (engine: "exoplayer" | "vlc") => {
       setActivePlayerEngine(engine);
+      currentEngineRef.current = engine;
       if (channelId) {
         setChannelPlayerEngine(channelId, engine);
       }
@@ -620,7 +629,6 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
     if (!tvPlayerRef.current) return;
     setIsLoading(true);
     setError(null);
-    consecutiveErrorCountRef.current = 0;
     TvPlayerCommands.setPlayerEngine(tvPlayerRef, activePlayerEngine);
     TvPlayerCommands.loadSource(tvPlayerRef, {
       url: currentSource,
@@ -1294,6 +1302,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
               setIsLoading(false);
               setIsBuffering(false);
               setError(null);
+              consecutiveErrorCountRef.current = 0;
             }}
             onError={(e) => {
               const msg = e.nativeEvent.message || "Stream failed to load";
@@ -1307,7 +1316,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
               const isDrmError = msg.startsWith("DRM_ERROR:");
               if (
                 consecutiveErrorCountRef.current >= 2 &&
-                activePlayerEngine === "exoplayer" &&
+                currentEngineRef.current === "exoplayer" &&
                 !isDrmError &&
                 !drm
               ) {
@@ -1353,6 +1362,10 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
               const engine = e.nativeEvent.engine;
               console.log(`Player engine changed to: ${engine}`);
               consecutiveErrorCountRef.current = 0;
+              if (engine === "exoplayer" || engine === "vlc") {
+                currentEngineRef.current = engine;
+                setActivePlayerEngine(engine);
+              }
             }}
           />
 
