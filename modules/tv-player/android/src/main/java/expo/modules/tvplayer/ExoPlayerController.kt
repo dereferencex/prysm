@@ -415,10 +415,8 @@ class ExoPlayerController(
     private var pendingHlsFallback = false
 
     // Pending system-media metadata (channel title / EPG now-playing / logo).
-    // Applied as *playlist* metadata so the notification / lock screen /
-    // control center update without touching the playing item (no rebuffer).
-    // Our MediaItems are built without item-level metadata, so the playlist
-    // metadata is what Media3 surfaces via player.mediaMetadata.
+    // Also applied to the current MediaItem because Android's system controls
+    // read current-item metadata rather than playlist metadata.
     private var pendingMediaTitle: String? = null
     private var pendingMediaArtist: String? = null
     private var pendingArtworkUri: String? = null
@@ -567,12 +565,9 @@ class ExoPlayerController(
      * Updates the metadata shown in the system media UI (notification shade
      * player, lock screen, Quick Settings media tile, Bluetooth / Auto).
      *
-     * Applied via setPlaylistMetadata() so the playing item is untouched —
-     * no re-prepare, no rebuffer on live streams. Media3's notification
-     * provider observes the change and refreshes automatically. Artwork is
-     * passed as a URI (channel logo) and loaded async by Media3's
-     * BitmapLoader. Safe to call before a player exists — values are stored
-     * and applied on the next buildPlayer().
+     * Applied to the current MediaItem for Android's system media controls,
+     * and to playlist metadata for the queue title. Safe to call before a
+     * player exists — values are stored and applied on the next buildPlayer().
      */
     fun setMediaMetadata(title: String, artist: String, artworkUri: String?) {
         pendingMediaTitle = title.ifBlank { null }
@@ -581,22 +576,33 @@ class ExoPlayerController(
         exoPlayer?.let { applyPendingMetadata(it) }
     }
 
+    private fun buildPendingMediaMetadata(): MediaMetadata? {
+        val title = pendingMediaTitle ?: return null
+        val builder = MediaMetadata.Builder().setTitle(title)
+        pendingMediaArtist?.let { builder.setArtist(it) }
+        pendingArtworkUri?.let { builder.setArtworkUri(Uri.parse(it)) }
+        return builder.build()
+    }
+
     private fun applyPendingMetadata(player: ExoPlayer) {
-        val title = pendingMediaTitle ?: return
+        val metadata = buildPendingMediaMetadata() ?: return
         try {
-            val builder = MediaMetadata.Builder().setTitle(title)
-            pendingMediaArtist?.let { builder.setArtist(it) }
-            pendingArtworkUri?.let { uri ->
-                try {
-                    builder.setArtworkUri(Uri.parse(uri))
-                } catch (_: Exception) {
-                    // Malformed logo URL — show title/artist without artwork.
-                }
+            player.setPlaylistMetadata(metadata)
+            val currentItem = player.currentMediaItem
+            if (
+                currentItem != null &&
+                (currentItem.mediaMetadata.title != metadata.title ||
+                    currentItem.mediaMetadata.artist != metadata.artist ||
+                    currentItem.mediaMetadata.artworkUri != metadata.artworkUri)
+            ) {
+                player.replaceMediaItem(
+                    player.currentMediaItemIndex,
+                    currentItem.buildUpon().setMediaMetadata(metadata).build(),
+                )
             }
-            player.setPlaylistMetadata(builder.build())
-            Log.d(TAG, "Applied playlist metadata: title=$title")
+            Log.d(TAG, "Applied system media metadata: title=${metadata.title}")
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to apply playlist metadata: ${e.message}")
+            Log.w(TAG, "Failed to apply media metadata: ${e.message}")
         }
     }
 
@@ -843,6 +849,7 @@ class ExoPlayerController(
         val mediaItemBuilder = MediaItem.Builder()
             .setUri(Uri.parse(currentUrl))
             .setMimeType(streamMimeType)
+        buildPendingMediaMetadata()?.let(mediaItemBuilder::setMediaMetadata)
 
         val drmType = currentDrmType
         val drmHeaders = currentDrmHeaders

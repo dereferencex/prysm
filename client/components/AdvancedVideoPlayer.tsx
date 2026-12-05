@@ -742,6 +742,16 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
     };
   }, []);
 
+  useEffect(() => {
+    if (!nativeReady) return;
+
+    TvPlayerCommands.setMediaMetadata(tvPlayerRef, {
+      title: title || "Live TV",
+      artist: subtitle || "Prysm",
+      artworkUri: poster,
+    });
+  }, [nativeReady, poster, subtitle, title]);
+
   // Sync background audio state on mount
   useEffect(() => {
     const syncBackgroundState = async () => {
@@ -764,18 +774,15 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
     const handleAppStateChange = async (nextAppState: AppStateStatus) => {
       if (nextAppState === "background" || nextAppState === "inactive") {
         // Mobile: do NOT auto-enter PiP — user must tap the PiP button explicitly
-        // If background play is disabled, stop playback when app goes to background
+        // Keep playback alive when either background-play setting is enabled
         // Skip if in PiP or entering PiP — the system PiP window manages its own playback.
         if (
           !backgroundPlay &&
+          !isBackgroundPlayingRef.current &&
           !isInPiPRef.current &&
           !isEnteringPipRef.current
         ) {
-          // Stop background service if it was running
-          if (isBackgroundPlayingRef.current) {
-            TvPlayerCommands.disableBackgroundAudio(tvPlayerRef);
-          }
-          // ALWAYS pause the player when background play is disabled
+          // Pause when neither background-play option is enabled.
           TvPlayerCommands.pause(tvPlayerRef);
           // Drop the foreground session so the system UI clears instead of
           // showing a dead resume tile for a player that can't continue.
@@ -808,11 +815,6 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
           if (!(await ensureNotificationPermission())) return;
 
           TvPlayerCommands.enableBackgroundAudio(tvPlayerRef);
-          TvPlayerCommands.setMediaMetadata(tvPlayerRef, {
-            title: title || "",
-            artist: subtitle || "Live TV",
-            artworkUri: poster,
-          });
         }
       }
     };
@@ -822,7 +824,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       handleAppStateChange,
     );
     return () => subscription.remove();
-  }, [backgroundPlay, isPlaying, nativeReady, title, subtitle, poster]);
+  }, [backgroundPlay, isPlaying, nativeReady]);
 
   // Enable background audio when the setting is on and video is playing.
   useEffect(() => {
@@ -835,11 +837,6 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       if (!(await ensureNotificationPermission())) return;
 
       TvPlayerCommands.enableBackgroundAudio(tvPlayerRef);
-      TvPlayerCommands.setMediaMetadata(tvPlayerRef, {
-        title: title || "",
-        artist: subtitle || "Live TV",
-        artworkUri: poster,
-      });
     };
 
     enableBackground();
@@ -1053,11 +1050,6 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
     } else {
       if (!(await ensureNotificationPermission())) return;
       TvPlayerCommands.enableBackgroundAudio(tvPlayerRef);
-      TvPlayerCommands.setMediaMetadata(tvPlayerRef, {
-        title: title || "",
-        artist: subtitle || "Live TV",
-        artworkUri: poster,
-      });
     }
     scheduleHideRef.current();
   }, [isBackgroundPlaying]);
