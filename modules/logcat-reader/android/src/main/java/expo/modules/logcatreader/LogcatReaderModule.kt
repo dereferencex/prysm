@@ -186,6 +186,7 @@ class LogcatReaderModule : Module() {
   }
 
   private suspend fun readLogcatProcess(proc: java.lang.Process) {
+    val context = currentCoroutineContext()
     BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
       val batch = ArrayList<String>(BATCH_MAX)
       var lastFlushAt = System.currentTimeMillis()
@@ -201,7 +202,7 @@ class LogcatReaderModule : Module() {
         lastFlushAt = System.currentTimeMillis()
       }
 
-      while (isActive) {
+      while (context.isActive) {
         val line = reader.readLine() ?: break
         batch.add(line)
         if (batch.size >= BATCH_MAX ||
