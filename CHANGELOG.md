@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Improved log diagnostics with explicit native capture status, restart recovery,
   clearer filtering, and direct copy / text export actions.
 - Added an Auto / hardware / software decoder preference for ExoPlayer and VLC.
+- Removed manual TV interface selection; TV layouts now follow device detection.
 
 ## [1.5.1] — 2026-11-28
 
