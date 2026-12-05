@@ -319,7 +319,6 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
         forcePipFit()
         PipRegistry.isEnteringPip = true
         try {
-            val ratio = PipRegistry.aspectRatio
             val builder = PictureInPictureParams.Builder()
                 .setAspectRatio(getPipAspectRatio())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -333,30 +332,24 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
                 // during the enter animation, so the fit is always correct.
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val loc = IntArray(2)
-                val hintView = if (!isTV) playerView else aspectFrame
-                hintView?.getLocationOnScreen(loc)
-                val w = hintView?.width ?: 0
-                val h = hintView?.height ?: 0
-                if (w > 0 && h > 0) {
-                    val contentRect = Rect(loc[0], loc[1], loc[0] + w, loc[1] + h)
-                    val videoRatio =
-                        ratio.numerator.toFloat() / ratio.denominator.toFloat()
-                    val viewRatio = w.toFloat() / h
-                    if (videoRatio > 0f && viewRatio > 0f) {
-                        if (videoRatio > viewRatio) {
-                            val inset = ((h - w / videoRatio) / 2)
-                                .toInt()
-                                .coerceIn(0, h / 2)
-                            contentRect.inset(0, inset)
-                        } else if (videoRatio < viewRatio) {
-                            val inset = ((w - h * videoRatio) / 2)
-                                .toInt()
-                                .coerceIn(0, w / 2)
-                            contentRect.inset(inset, 0)
-                        }
-                    }
-                    builder.setSourceRectHint(contentRect)
+                val hintView = if (isTV) {
+                    aspectFrame
+                } else {
+                    playerView?.findViewById<View>(
+                        androidx.media3.ui.R.id.exo_content_frame,
+                    )
+                }
+                if (hintView != null && hintView.width > 0 && hintView.height > 0) {
+                    val loc = IntArray(2)
+                    hintView.getLocationOnScreen(loc)
+                    builder.setSourceRectHint(
+                        Rect(
+                            loc[0],
+                            loc[1],
+                            loc[0] + hintView.width,
+                            loc[1] + hintView.height,
+                        ),
+                    )
                 }
                 builder.setTitle(context.applicationInfo.loadLabel(activity.packageManager))
             }

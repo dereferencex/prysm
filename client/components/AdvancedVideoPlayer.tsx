@@ -409,6 +409,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   const [showFallbackDialog, setShowFallbackDialog] = useState(false);
 
   const [isInPiP, setIsInPiP] = useState(false);
+  const [isEnteringPip, setIsEnteringPip] = useState(false);
   // Ref mirror — read by setShowControls guard to block controls in PiP
   const isInPiPRef = useRef(false);
   // Transient flag set when the user taps PiP, cleared by handlePipChange.
@@ -854,6 +855,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
     (isInPip: boolean) => {
       // Clear the intent flag — onPictureInPictureModeChanged has fired
       isEnteringPipRef.current = false;
+      setIsEnteringPip(false);
       isInPiPRef.current = isInPip;
       setIsInPiP(isInPip);
       if (isInPip) {
@@ -1066,30 +1068,42 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
     if (!isPlaying) return;
     if (!isTV) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     cancelHideTimerRef.current();
-    setShowControls(false);
+    isEnteringPipRef.current = true;
+    setIsEnteringPip(true);
+    showControlsRef.current = false;
+    setShowControlsState(false);
+    controlsOpacity.value = 0;
     // Set intent flag BEFORE calling native enterPip — the AppState handler
     // fires during the PiP transition and must not pause the player.
-    isEnteringPipRef.current = true;
-    void Promise.resolve(TvPlayerCommands.enterPip(tvPlayerRef))
-      .then((entered) => {
-        if (entered !== true) {
+    const enterPip = () => {
+      if (!isEnteringPipRef.current) return;
+      void Promise.resolve(TvPlayerCommands.enterPip(tvPlayerRef))
+        .then((entered) => {
+          if (entered !== true && isEnteringPipRef.current) {
+            isEnteringPipRef.current = false;
+            setIsEnteringPip(false);
+            if (!isInPiPRef.current) showAndScheduleHideRef.current();
+          }
+        })
+        .catch(() => {
+          if (!isEnteringPipRef.current) return;
           isEnteringPipRef.current = false;
+          setIsEnteringPip(false);
           if (!isInPiPRef.current) showAndScheduleHideRef.current();
-        }
-      })
-      .catch(() => {
-        isEnteringPipRef.current = false;
-        if (!isInPiPRef.current) showAndScheduleHideRef.current();
-      });
+        });
+    };
+    requestAnimationFrame(enterPip);
     // Safety net — never leave the flag stuck if the transition event is lost
     // (unsupported OEMs, process pressure, etc.), otherwise backgrounding the
     // app would never pause playback.
     setTimeout(() => {
       if (isEnteringPipRef.current && !isInPiPRef.current) {
         isEnteringPipRef.current = false;
+        setIsEnteringPip(false);
+        showAndScheduleHideRef.current();
       }
     }, 3000);
-  }, [isPlaying]);
+  }, [controlsOpacity, isPlaying]);
 
   // Rotate the screen between landscape and portrait. Uses an explicit lock
   // (not unlockAsync) so it also works when system auto-rotate is disabled.
@@ -1535,7 +1549,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
 
       {/* ── Controls overlay ────────────────────────────────────────── */}
       {/* Not rendered in PiP mode — the tiny PiP window must show pure video. */}
-      {!isInPiP ? (
+      {!isInPiP && !isEnteringPip ? (
         <Animated.View
           style={[st.controlsOverlay, animControls]}
           pointerEvents={showControls && !isLocked ? "box-none" : "none"}
