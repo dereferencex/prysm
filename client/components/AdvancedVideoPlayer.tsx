@@ -56,6 +56,7 @@ import { parseHLSQualities, isHLSStream } from "@/lib/hls-quality-parser";
 import { parseDASHQualities, isDASHStream } from "@/lib/dash-quality-parser";
 import { parseMSSQualities, isMSSStream } from "@/lib/mss-quality-parser";
 import { setManualOrientationLock } from "@/lib/orientation";
+import { getEffectiveLiveState } from "@/lib/player-live-state";
 import { Channel } from "@/types/playlist";
 import { getChannelPlayerEngine, setChannelPlayerEngine } from "@/lib/storage";
 import {
@@ -360,20 +361,12 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   const durationMsRef = useRef(0);
   const lastPositionUiUpdateRef = useRef(0);
 
-  // Runtime live/VOD detection: if ExoPlayer reports a finite, positive duration
-  // we override the isLive prop and treat the stream as VOD. This handles the
-  // common case where every M3U channel has isLive=true hardcoded in the
-  // playlist but the stream is actually a VOD file (MP4, VOD HLS, etc.).
-  // C.TIME_UNSET is exposed as 0 or a very large value by the position poller;
-  // we treat anything over 10 hours as "effectively unknown" (live radio/TV).
-  const MAX_VOD_DURATION_MS = 10 * 60 * 60 * 1000; // 10 hours
-  const effectiveIsLive =
-    durationMs > 0 && durationMs < MAX_VOD_DURATION_MS ? false : isLive;
-  // Channel metadata takes precedence so a finite live/DVR window doesn't
-  // bypass the user's setting. Direct network streams still use duration detection.
-  const shouldShowSeekBar = channelId
-    ? !isLive || showSeekBarOnLive
-    : !effectiveIsLive || showSeekBarOnLive;
+  const effectiveIsLive = getEffectiveLiveState({
+    channelId,
+    isLive,
+    durationMs,
+  });
+  const shouldShowSeekBar = !effectiveIsLive || showSeekBarOnLive;
   const [isBackgroundPlaying, setIsBackgroundPlaying] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [contentFit, setContentFit] = useState<ContentFit>("contain");
@@ -1562,13 +1555,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
             <View style={st.topLeft}>
               {onBack ? (
                 <TVFocusablePressable
-                  onPress={() => {
-                    // Pause playback before navigating back if background play is disabled
-                    if (!backgroundPlay) {
-                      TvPlayerCommands.pause(tvPlayerRef);
-                    }
-                    onBack();
-                  }}
+                  onPress={onBack}
                   baseStyle={st.iconBtn}
                   focusedStyle={{
                     ...st.iconBtnFocused,
@@ -1843,21 +1830,32 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
             ]}
           >
             {/* Progress row — always shown.
-               LIVE: shows elapsed time + LIVE badge, no seek bar.
+               LIVE: shows the LIVE badge on the left, with an optional seek bar.
                VOD:  shows position / duration with a tappable seek bar. */}
             <View style={st.progressRow}>
-              <ThemedText
-                type="caption"
-                style={[
-                  st.timeText,
-                  seekDrag.active && [
-                    st.timeTextScrubbing,
-                    { color: theme.primary },
-                  ],
-                ]}
-              >
-                {formatTime(seekDrag.active ? seekDragPreviewMs! : positionMs)}
-              </ThemedText>
+              {effectiveIsLive ? (
+                <View style={[st.liveBadge, { backgroundColor: theme.error }]}>
+                  <View style={st.liveDot} />
+                  <ThemedText type="small" style={st.liveText}>
+                    LIVE
+                  </ThemedText>
+                </View>
+              ) : (
+                <ThemedText
+                  type="caption"
+                  style={[
+                    st.timeText,
+                    seekDrag.active && [
+                      st.timeTextScrubbing,
+                      { color: theme.primary },
+                    ],
+                  ]}
+                >
+                  {formatTime(
+                    seekDrag.active ? seekDragPreviewMs! : positionMs,
+                  )}
+                </ThemedText>
+              )}
               {!shouldShowSeekBar ? (
                 <View style={st.seekBar} pointerEvents="none" />
               ) : durationMs <= 0 ? (
@@ -2025,25 +2023,17 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
                   )}
                 </>
               )}
-              <ThemedText type="caption" style={st.timeText}>
-                {effectiveIsLive ? "LIVE" : formatTime(durationMs)}
-              </ThemedText>
+              {!effectiveIsLive ? (
+                <ThemedText type="caption" style={st.timeText}>
+                  {formatTime(durationMs)}
+                </ThemedText>
+              ) : null}
             </View>
 
             {/* Bottom controls row */}
             <View style={st.bottomRow}>
               {/* Left badges */}
               <View style={st.badgeRow}>
-                {effectiveIsLive ? (
-                  <View
-                    style={[st.liveBadge, { backgroundColor: theme.error }]}
-                  >
-                    <View style={st.liveDot} />
-                    <ThemedText type="small" style={st.liveText}>
-                      LIVE
-                    </ThemedText>
-                  </View>
-                ) : null}
                 {drm ? (
                   <View style={st.drmBadge}>
                     <Ionicons

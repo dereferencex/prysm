@@ -17,6 +17,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Added an Auto / hardware / software decoder preference for ExoPlayer and VLC.
 - Removed manual TV interface selection; TV layouts now follow device detection.
 
+### Fixed
+- Moved the LIVE badge to the left of the progress row and hid elapsed/duration
+  labels for live channels, even if the stream reports a finite duration.
+- Added slide-out transitions when leaving playback and avoided pausing the
+  native player before its view cleanup to prevent exit flicker.
+
 ## [1.5.1] — 2026-11-28
 
 ### Added

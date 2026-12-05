@@ -70,7 +70,7 @@ export default function RootStackNavigator() {
         options={{
           headerShown: false,
           presentation: "fullScreenModal",
-          animation: reducedMotion ? "none" : "fade",
+          animation: reducedMotion ? "none" : "slide_from_bottom",
           autoHideHomeIndicator: true,
           navigationBarHidden: true,
         }}
@@ -89,7 +89,7 @@ export default function RootStackNavigator() {
         options={{
           headerShown: false,
           presentation: "fullScreenModal",
-          animation: reducedMotion ? "none" : "fade",
+          animation: reducedMotion ? "none" : "slide_from_bottom",
           autoHideHomeIndicator: true,
           navigationBarHidden: true,
         }}
