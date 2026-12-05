@@ -1,5 +1,6 @@
 import React from "react";
-import { StyleSheet, View, Image, ImageSourcePropType } from "react-native";
+import { StyleSheet, Image, ImageSourcePropType } from "react-native";
+import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { Button } from "@/components/Button";
@@ -22,9 +23,13 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   const { theme } = useTheme();
+  const reducedMotion = useReducedMotion();
 
   return (
-    <View style={styles.container}>
+    <Animated.View
+      entering={reducedMotion ? undefined : FadeIn.duration(220)}
+      style={styles.container}
+    >
       <Image source={image} style={styles.image} resizeMode="contain" />
       <ThemedText type="h3" style={styles.title}>
         {title}
@@ -40,7 +45,7 @@ export function EmptyState({
           {actionLabel}
         </Button>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 

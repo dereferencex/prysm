@@ -35,6 +35,7 @@ import Animated, {
   Easing,
   withSpring,
   runOnJS,
+  useReducedMotion,
 } from "react-native-reanimated";
 import {
   Gesture,
@@ -88,10 +89,13 @@ function formatTime(ms: number): string {
 }
 
 function BufferingAnimation({ color }: { color: string }) {
+  const reducedMotion = useReducedMotion();
   const firstPulse = useSharedValue(0);
   const secondPulse = useSharedValue(0);
 
   useEffect(() => {
+    if (reducedMotion) return;
+
     const createPulse = () =>
       withRepeat(
         withTiming(1, { duration: 1200, easing: Easing.out(Easing.quad) }),
@@ -106,15 +110,15 @@ function BufferingAnimation({ color }: { color: string }) {
       cancelAnimation(firstPulse);
       cancelAnimation(secondPulse);
     };
-  }, [firstPulse, secondPulse]);
+  }, [firstPulse, secondPulse, reducedMotion]);
 
   const firstRingStyle = useAnimatedStyle(() => ({
-    opacity: 1 - firstPulse.value,
-    transform: [{ scale: 0.35 + firstPulse.value }],
+    opacity: reducedMotion ? 0.45 : 1 - firstPulse.value,
+    transform: [{ scale: reducedMotion ? 0.7 : 0.35 + firstPulse.value }],
   }));
   const secondRingStyle = useAnimatedStyle(() => ({
-    opacity: 1 - secondPulse.value,
-    transform: [{ scale: 0.35 + secondPulse.value }],
+    opacity: reducedMotion ? 0.45 : 1 - secondPulse.value,
+    transform: [{ scale: reducedMotion ? 0.7 : 0.35 + secondPulse.value }],
   }));
 
   return (
@@ -255,6 +259,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   showSeekBarOnLive = false,
 }: AdvancedVideoPlayerProps) {
   const { theme } = useTheme();
+  const reducedMotion = useReducedMotion();
   useKeepAwake();
 
   const insets = useSafeAreaInsets();
@@ -2272,7 +2277,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       <Modal
         visible={showStopAudioModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowStopAudioModal(false)}
       >
         <View style={st.modalScrim}>
@@ -2361,7 +2366,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       <Modal
         visible={showFallbackDialog}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowFallbackDialog(false)}
       >
         <View style={st.modalScrim}>
@@ -2449,7 +2454,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       <Modal
         visible={showSettingsModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowSettingsModal(false)}
       >
         <Pressable
@@ -2559,7 +2564,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       <Modal
         visible={showQualityModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowQualityModal(false)}
       >
         <Pressable
@@ -2658,7 +2663,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       <Modal
         visible={showAudioModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowAudioModal(false)}
       >
         <Pressable
@@ -2760,7 +2765,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       <Modal
         visible={showSubtitleModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowSubtitleModal(false)}
       >
         <Pressable
@@ -2866,7 +2871,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
       <Modal
         visible={showPlayerEngineModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowPlayerEngineModal(false)}
       >
         <Pressable

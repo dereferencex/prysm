@@ -1,11 +1,13 @@
 import React, { useState, useCallback } from "react";
 import { StyleSheet, View, Pressable, Platform, ViewStyle } from "react-native";
+import { createAnimatedComponent } from "react-native-reanimated";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
+import { usePressMotion } from "@/hooks/usePressMotion";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { Channel } from "@/types/playlist";
 
@@ -21,6 +23,7 @@ interface ChannelCardProps {
 const placeholderImage = require("../../assets/images/placeholder-channel.png");
 
 const isTV = Platform.isTV;
+const AnimatedPressable = createAnimatedComponent(Pressable);
 
 function ChannelCardInner({
   channel,
@@ -31,7 +34,7 @@ function ChannelCardInner({
   themeTextSecondary,
 }: ChannelCardProps) {
   const { theme } = useTheme();
-  const [isFocused, setIsFocused] = useState(false);
+  const motion = usePressMotion({ focusScale: 1.03 });
   const [logoError, setLogoError] = useState(false);
   const [isFavFocused, setIsFavFocused] = useState(false);
 
@@ -45,22 +48,24 @@ function ChannelCardInner({
     onFavoritePress();
   }, [onFavoritePress]);
 
-  const handleFocus = useCallback(() => setIsFocused(true), []);
-  const handleBlur = useCallback(() => setIsFocused(false), []);
   const handleLogoError = useCallback(() => setLogoError(true), []);
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={handlePress}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
+      onPressIn={motion.onPressIn}
+      onPressOut={motion.onPressOut}
+      onFocus={motion.onFocus}
+      onBlur={motion.onBlur}
       focusable={true}
       style={[
         styles.card,
         {
-          backgroundColor: isFocused ? theme.primary + "25" : themeBackground,
-          transform: isFocused ? [{ scale: 1.03 }] : undefined,
+          backgroundColor: motion.isFocused
+            ? theme.primary + "25"
+            : themeBackground,
         },
+        motion.animatedStyle,
       ]}
       testID={`channel-card-${channel.id}`}
     >
@@ -120,7 +125,7 @@ function ChannelCardInner({
           style={{ opacity: isFavorite ? 1 : 0.5 }}
         />
       </Pressable>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

@@ -1,4 +1,4 @@
-import React, { ReactNode, useState } from "react";
+import React, { ReactNode } from "react";
 import {
   StyleSheet,
   Pressable,
@@ -8,15 +8,11 @@ import {
   ActivityIndicator,
   Platform,
 } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  WithSpringConfig,
-} from "react-native-reanimated";
+import { createAnimatedComponent } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
+import { usePressMotion } from "@/hooks/usePressMotion";
 import { BorderRadius, Spacing } from "@/constants/theme";
 
 const isTV = Platform.isTV;
@@ -32,15 +28,7 @@ interface ButtonProps {
   hasTVPreferredFocus?: boolean;
 }
 
-const springConfig: WithSpringConfig = {
-  damping: 15,
-  mass: 0.3,
-  stiffness: 150,
-  overshootClamping: true,
-  energyThreshold: 0.001,
-};
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const AnimatedPressable = createAnimatedComponent(Pressable);
 
 export function Button({
   onPress,
@@ -53,24 +41,7 @@ export function Button({
   hasTVPreferredFocus,
 }: ButtonProps) {
   const { theme } = useTheme();
-  const scale = useSharedValue(1);
-  const [isFocused, setIsFocused] = useState(false);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const handlePressIn = () => {
-    if (!disabled && !loading) {
-      scale.value = withSpring(0.96, springConfig);
-    }
-  };
-
-  const handlePressOut = () => {
-    if (!disabled && !loading) {
-      scale.value = withSpring(1, springConfig);
-    }
-  };
+  const motion = usePressMotion({ focusScale: 1.05, pressScale: 0.97 });
 
   const isDisabled = disabled || loading;
 
@@ -82,10 +53,10 @@ export function Button({
   return (
     <AnimatedPressable
       onPress={isDisabled ? undefined : onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
+      onPressIn={motion.onPressIn}
+      onPressOut={motion.onPressOut}
+      onFocus={motion.onFocus}
+      onBlur={motion.onBlur}
       disabled={isDisabled}
       focusable={!isDisabled}
       accessibilityRole="button"
@@ -98,7 +69,7 @@ export function Button({
               variant === "primary" ? theme.primary : theme.backgroundSecondary,
             opacity: isDisabled ? 0.5 : 1,
           },
-          isFocused && [
+          motion.isFocused && [
             styles.buttonFocused,
             {
               backgroundColor: theme.primary + "20",
@@ -106,7 +77,7 @@ export function Button({
             },
           ],
           style,
-          animatedStyle,
+          motion.animatedStyle,
         ] as ViewStyle[]
       }
     >
@@ -142,7 +113,6 @@ const styles = StyleSheet.create({
   },
   buttonFocused: {
     borderWidth: 2,
-    transform: [{ scale: 1.05 }],
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.5,
     shadowRadius: 8,

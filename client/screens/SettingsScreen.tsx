@@ -23,6 +23,7 @@ import * as Haptics from "expo-haptics";
 import * as IntentLauncher from "expo-intent-launcher";
 import Constants from "expo-constants";
 import * as Application from "expo-application";
+import { useReducedMotion } from "react-native-reanimated";
 
 import { ThemedView } from "@/components/ThemedView";
 import { ThemedText } from "@/components/ThemedText";
@@ -209,6 +210,7 @@ export default function SettingsScreen({
   } = useTheme();
   const { width } = useWindowDimensions();
   const { isUltraWide } = useResponsive();
+  const reducedMotion = useReducedMotion();
 
   const dynamicSupported = useMemo(() => isDynamicColorSupported(), []);
 
@@ -1040,7 +1042,7 @@ export default function SettingsScreen({
       <Modal
         visible={showQualityModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowQualityModal(false)}
       >
         <Pressable
@@ -1078,7 +1080,7 @@ export default function SettingsScreen({
       <Modal
         visible={showAutoRefreshModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowAutoRefreshModal(false)}
       >
         <Pressable
@@ -1164,7 +1166,7 @@ export default function SettingsScreen({
       <Modal
         visible={showThemeModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowThemeModal(false)}
       >
         <Pressable
@@ -1228,7 +1230,7 @@ export default function SettingsScreen({
       <Modal
         visible={showSeedModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowSeedModal(false)}
       >
         <Pressable
@@ -1384,7 +1386,7 @@ export default function SettingsScreen({
       <Modal
         visible={showTextSizeModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowTextSizeModal(false)}
       >
         <Pressable
@@ -1422,7 +1424,7 @@ export default function SettingsScreen({
       <Modal
         visible={showPlayerEngineModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowPlayerEngineModal(false)}
       >
         <Pressable
@@ -1468,7 +1470,7 @@ export default function SettingsScreen({
       <Modal
         visible={showDecoderPreferenceModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowDecoderPreferenceModal(false)}
       >
         <Pressable
@@ -1514,7 +1516,7 @@ export default function SettingsScreen({
       <Modal
         visible={showPlaylistModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowPlaylistModal(false)}
       >
         <Pressable
@@ -1704,7 +1706,7 @@ export default function SettingsScreen({
       <Modal
         visible={showDeletePlaylistModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowDeletePlaylistModal(false)}
       >
         <Pressable
@@ -1756,7 +1758,7 @@ export default function SettingsScreen({
       <Modal
         visible={showClearAllConfirm}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowClearAllConfirm(false)}
       >
         <Pressable
@@ -1809,7 +1811,7 @@ export default function SettingsScreen({
       <Modal
         visible={showEditPlaylistModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowEditPlaylistModal(false)}
       >
         <Pressable
@@ -1910,7 +1912,7 @@ export default function SettingsScreen({
       <Modal
         visible={showEpgUrlModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowEpgUrlModal(false)}
       >
         <Pressable
@@ -1993,7 +1995,7 @@ export default function SettingsScreen({
       <Modal
         visible={showUpdateModal && !isFdroid}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={handleCloseUpdateModal}
       >
         <View style={styles.modalOverlay}>

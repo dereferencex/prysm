@@ -11,6 +11,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Device from "expo-device";
+import Animated, {
+  createAnimatedComponent,
+  FadeIn,
+  FadeOut,
+  useReducedMotion,
+} from "react-native-reanimated";
 
 import ChannelsScreen from "@/screens/ChannelsScreen";
 import FavoritesScreen from "@/screens/FavoritesScreen";
@@ -18,10 +24,12 @@ import SettingsScreen from "@/screens/SettingsScreen";
 import { ThemedText } from "@/components/ThemedText";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/hooks/useTheme";
+import { usePressMotion } from "@/hooks/usePressMotion";
 import { TvContainer } from "@/components/tv/TvContainer";
-import { Colors, Spacing, BorderRadius } from "@/constants/theme";
+import { Spacing, BorderRadius } from "@/constants/theme";
 
 const isTV = Platform.isTV;
+const AnimatedPressable = createAnimatedComponent(Pressable);
 
 export type MainTabParamList = {
   Channels: undefined;
@@ -70,8 +78,8 @@ function SidebarItem({
   nextFocusDown,
   nextFocusUp,
 }: SidebarItemProps) {
-  const [isFocused, setIsFocused] = useState(false);
   const { theme } = useTheme();
+  const motion = usePressMotion({ focusScale: 1.04 });
 
   const tvProps: any = {};
   if (isTV) {
@@ -83,11 +91,13 @@ function SidebarItem({
   }
 
   return (
-    <Pressable
+    <AnimatedPressable
       ref={itemRef}
       onPress={onPress}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
+      onPressIn={motion.onPressIn}
+      onPressOut={motion.onPressOut}
+      onFocus={motion.onFocus}
+      onBlur={motion.onBlur}
       focusable={true}
       accessibilityLabel={label}
       accessibilityRole="button"
@@ -96,10 +106,10 @@ function SidebarItem({
         [
           styles.sidebarItem,
           isActive && { backgroundColor: theme.primary + "20" },
-          isFocused && {
+          motion.isFocused && {
             backgroundColor: theme.primary + "40",
-            transform: [{ scale: 1.08 }],
           },
+          motion.animatedStyle,
         ] as ViewStyle[]
       }
     >
@@ -107,7 +117,7 @@ function SidebarItem({
         name={isActive ? iconActive : icon}
         size={compact ? 22 : 24}
         color={
-          isFocused
+          motion.isFocused
             ? theme.text
             : isActive
               ? theme.primary
@@ -120,7 +130,7 @@ function SidebarItem({
           style={[
             styles.sidebarLabel,
             {
-              color: isFocused
+              color: motion.isFocused
                 ? theme.text
                 : isActive
                   ? theme.primary
@@ -131,7 +141,7 @@ function SidebarItem({
           {label}
         </ThemedText>
       ) : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -146,8 +156,8 @@ function BottomTabItem({
   nextFocusLeft,
   nextFocusRight,
 }: BottomTabItemProps) {
-  const [isFocused, setIsFocused] = useState(false);
   const { theme } = useTheme();
+  const motion = usePressMotion({ focusScale: 1.04 });
 
   const tvProps: any = {};
   if (isTV) {
@@ -159,11 +169,13 @@ function BottomTabItem({
   }
 
   return (
-    <Pressable
+    <AnimatedPressable
       ref={itemRef}
       onPress={onPress}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
+      onPressIn={motion.onPressIn}
+      onPressOut={motion.onPressOut}
+      onFocus={motion.onFocus}
+      onBlur={motion.onBlur}
       focusable={true}
       accessibilityLabel={label}
       accessibilityRole="button"
@@ -171,11 +183,11 @@ function BottomTabItem({
       style={
         [
           styles.bottomTabItem,
-          isFocused && {
+          motion.isFocused && {
             borderRadius: BorderRadius.sm,
             backgroundColor: theme.primary + "40",
-            transform: [{ scale: 1.08 }],
           },
+          motion.animatedStyle,
         ] as ViewStyle[]
       }
     >
@@ -183,7 +195,7 @@ function BottomTabItem({
         name={isActive ? iconActive : icon}
         size={24}
         color={
-          isFocused
+          motion.isFocused
             ? theme.text
             : isActive
               ? theme.primary
@@ -195,7 +207,7 @@ function BottomTabItem({
         style={[
           styles.bottomTabLabel,
           {
-            color: isFocused
+            color: motion.isFocused
               ? theme.text
               : isActive
                 ? theme.primary
@@ -205,7 +217,7 @@ function BottomTabItem({
       >
         {label}
       </ThemedText>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -213,6 +225,7 @@ export default function MainTabNavigator() {
   const insets = useSafeAreaInsets();
   const { sidebarWidth, isExtraWide } = useResponsive();
   const { theme } = useTheme();
+  const reducedMotion = useReducedMotion();
   const [currentScreen, setCurrentScreen] = useState<ScreenName>("Channels");
 
   const channelsRef = useRef<View>(null);
@@ -319,7 +332,14 @@ export default function MainTabNavigator() {
         </View>
 
         <View style={[styles.content, { paddingLeft: insets.left }]}>
-          {renderScreen()}
+          <Animated.View
+            key={currentScreen}
+            entering={reducedMotion ? undefined : FadeIn.duration(180)}
+            exiting={reducedMotion ? undefined : FadeOut.duration(120)}
+            style={styles.contentTransition}
+          >
+            {renderScreen()}
+          </Animated.View>
         </View>
       </View>
     );
@@ -333,7 +353,14 @@ export default function MainTabNavigator() {
       ]}
     >
       <View style={[styles.content, { paddingBottom: 60 + insets.bottom }]}>
-        {renderScreen()}
+        <Animated.View
+          key={currentScreen}
+          entering={reducedMotion ? undefined : FadeIn.duration(180)}
+          exiting={reducedMotion ? undefined : FadeOut.duration(120)}
+          style={styles.contentTransition}
+        >
+          {renderScreen()}
+        </Animated.View>
       </View>
 
       <View
@@ -413,6 +440,9 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   content: {
+    flex: 1,
+  },
+  contentTransition: {
     flex: 1,
   },
   bottomTabBar: {

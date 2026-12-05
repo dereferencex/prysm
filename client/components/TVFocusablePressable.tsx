@@ -1,5 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import { Pressable, ViewStyle } from "react-native";
+import { createAnimatedComponent } from "react-native-reanimated";
+
+import { usePressMotion } from "@/hooks/usePressMotion";
+
+const AnimatedPressable = createAnimatedComponent(Pressable);
 
 export interface TVFocusablePressableProps {
   onPress: () => void;
@@ -55,7 +60,7 @@ export function TVFocusablePressable({
   onFocusChange,
   testID,
 }: TVFocusablePressableProps) {
-  const [focused, setFocused] = useState(false);
+  const motion = usePressMotion();
   const tvProps: any = {};
   if (hasTVPreferredFocus) tvProps.hasTVPreferredFocus = true;
   if (nextFocusUp != null) tvProps.nextFocusUp = nextFocusUp;
@@ -66,23 +71,26 @@ export function TVFocusablePressable({
   const resolvedStyle = baseStyle
     ? [
         ...(Array.isArray(baseStyle) ? baseStyle : [baseStyle]),
-        focused && focusedStyle,
+        motion.isFocused && focusedStyle,
+        motion.animatedStyle,
       ]
-    : [style, focused && focusedStyle];
+    : [style, motion.isFocused && focusedStyle, motion.animatedStyle];
 
   const handleFocus = () => {
-    setFocused(true);
+    motion.onFocus();
     onFocusChange?.(true);
   };
   const handleBlur = () => {
-    setFocused(false);
+    motion.onBlur();
     onFocusChange?.(false);
   };
 
   return (
-    <Pressable
+    <AnimatedPressable
       ref={viewRef}
       onPress={onPress}
+      onPressIn={motion.onPressIn}
+      onPressOut={motion.onPressOut}
       onLongPress={onLongPress}
       delayLongPress={delayLongPress}
       onFocus={handleFocus}
@@ -99,6 +107,6 @@ export function TVFocusablePressable({
       style={resolvedStyle as ViewStyle[]}
     >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }

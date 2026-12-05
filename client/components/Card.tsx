@@ -1,14 +1,10 @@
-import React, { useState } from "react";
-import { StyleSheet, Pressable, ViewStyle, Platform } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  WithSpringConfig,
-} from "react-native-reanimated";
+import React from "react";
+import { StyleSheet, Pressable, ViewStyle } from "react-native";
+import { createAnimatedComponent } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
+import { usePressMotion } from "@/hooks/usePressMotion";
 import { Spacing, BorderRadius } from "@/constants/theme";
 
 interface CardProps {
@@ -19,14 +15,6 @@ interface CardProps {
   onPress?: () => void;
   style?: ViewStyle;
 }
-
-const springConfig: WithSpringConfig = {
-  damping: 15,
-  mass: 0.3,
-  stiffness: 150,
-  overshootClamping: true,
-  energyThreshold: 0.001,
-};
 
 const getBackgroundColorForElevation = (
   elevation: number,
@@ -44,7 +32,7 @@ const getBackgroundColorForElevation = (
   }
 };
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const AnimatedPressable = createAnimatedComponent(Pressable);
 
 export function Card({
   elevation = 1,
@@ -55,30 +43,17 @@ export function Card({
   style,
 }: CardProps) {
   const { theme } = useTheme();
-  const scale = useSharedValue(1);
-  const [isFocused, setIsFocused] = useState(false);
+  const motion = usePressMotion({ focusScale: 1.03 });
 
   const cardBackgroundColor = getBackgroundColorForElevation(elevation, theme);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const handlePressIn = () => {
-    scale.value = withSpring(0.98, springConfig);
-  };
-
-  const handlePressOut = () => {
-    scale.value = withSpring(1, springConfig);
-  };
 
   return (
     <AnimatedPressable
       onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
+      onPressIn={motion.onPressIn}
+      onPressOut={motion.onPressOut}
+      onFocus={motion.onFocus}
+      onBlur={motion.onBlur}
       focusable={!!onPress}
       accessibilityRole={onPress ? "button" : undefined}
       style={
@@ -87,12 +62,12 @@ export function Card({
           {
             backgroundColor: cardBackgroundColor,
           },
-          isFocused && [
+          motion.isFocused && [
             styles.cardFocused,
             { backgroundColor: theme.primary + "30" },
           ],
-          animatedStyle,
           style,
+          motion.animatedStyle,
         ] as ViewStyle[]
       }
     >
@@ -118,9 +93,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "transparent",
   },
-  cardFocused: {
-    transform: [{ scale: 1.03 }],
-  },
+  cardFocused: {},
   cardTitle: {
     marginBottom: Spacing.sm,
   },

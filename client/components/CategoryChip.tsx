@@ -1,23 +1,18 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   StyleSheet,
   Pressable,
-  View,
   useWindowDimensions,
   Platform,
   ViewStyle,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  WithSpringConfig,
-} from "react-native-reanimated";
+import { createAnimatedComponent } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
+import { usePressMotion } from "@/hooks/usePressMotion";
 import { Spacing, BorderRadius } from "@/constants/theme";
 
 interface CategoryChipProps {
@@ -30,14 +25,7 @@ interface CategoryChipProps {
   showFavoriteButton?: boolean;
 }
 
-const springConfig: WithSpringConfig = {
-  damping: 15,
-  mass: 0.3,
-  stiffness: 150,
-  overshootClamping: true,
-};
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const AnimatedPressable = createAnimatedComponent(Pressable);
 
 export function CategoryChip({
   label,
@@ -50,22 +38,9 @@ export function CategoryChip({
 }: CategoryChipProps) {
   const { theme } = useTheme();
   const { height } = useWindowDimensions();
-  const scale = useSharedValue(1);
-  const [isFocused, setIsFocused] = useState(false);
+  const motion = usePressMotion({ focusScale: 1.04, pressScale: 0.97 });
 
   const isCompact = height < 500;
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const handlePressIn = () => {
-    scale.value = withSpring(0.95, springConfig);
-  };
-
-  const handlePressOut = () => {
-    scale.value = withSpring(1, springConfig);
-  };
 
   const handlePress = () => {
     if (!Platform.isTV) Haptics.selectionAsync();
@@ -80,10 +55,10 @@ export function CategoryChip({
   return (
     <AnimatedPressable
       onPress={handlePress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
+      onPressIn={motion.onPressIn}
+      onPressOut={motion.onPressOut}
+      onFocus={motion.onFocus}
+      onBlur={motion.onBlur}
       focusable={true}
       style={
         [
@@ -93,7 +68,7 @@ export function CategoryChip({
             backgroundColor: isActive
               ? theme.primary
               : theme.backgroundSecondary,
-            borderColor: isFocused
+            borderColor: motion.isFocused
               ? theme.primary
               : isActive
                 ? theme.primary
@@ -101,12 +76,11 @@ export function CategoryChip({
                   ? theme.primary + "60"
                   : "transparent",
           },
-          isFocused && {
+          motion.isFocused && {
             borderWidth: 2,
             backgroundColor: theme.primary + "30",
-            transform: [{ scale: 1.08 }],
           },
-          animatedStyle,
+          motion.animatedStyle,
         ] as ViewStyle[]
       }
       testID={`category-chip-${label}`}

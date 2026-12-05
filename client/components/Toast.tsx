@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 interface ToastProps {
   message: string;
@@ -14,6 +15,7 @@ export function Toast({
   onHide,
   duration = 2000,
 }: ToastProps) {
+  const reducedMotion = useReducedMotion();
   const opacity = React.useRef(new Animated.Value(0)).current;
   const translateY = React.useRef(new Animated.Value(20)).current;
 
@@ -22,12 +24,12 @@ export function Toast({
       Animated.parallel([
         Animated.timing(opacity, {
           toValue: 1,
-          duration: 200,
+          duration: reducedMotion ? 0 : 200,
           useNativeDriver: true,
         }),
         Animated.timing(translateY, {
           toValue: 0,
-          duration: 200,
+          duration: reducedMotion ? 0 : 200,
           useNativeDriver: true,
         }),
       ]).start();
@@ -36,12 +38,12 @@ export function Toast({
         Animated.parallel([
           Animated.timing(opacity, {
             toValue: 0,
-            duration: 200,
+            duration: reducedMotion ? 0 : 200,
             useNativeDriver: true,
           }),
           Animated.timing(translateY, {
-            toValue: 20,
-            duration: 200,
+            toValue: reducedMotion ? 0 : 20,
+            duration: reducedMotion ? 0 : 200,
             useNativeDriver: true,
           }),
         ]).start(() => {
@@ -51,7 +53,7 @@ export function Toast({
 
       return () => clearTimeout(timer);
     }
-  }, [visible, duration, onHide, opacity, translateY]);
+  }, [visible, duration, onHide, opacity, translateY, reducedMotion]);
 
   if (!visible) return null;
 

@@ -1,19 +1,14 @@
-import React, { useState } from "react";
-import {
-  StyleSheet,
-  View,
-  Pressable,
-  Switch,
-  Platform,
-  ViewStyle,
-} from "react-native";
+import React from "react";
+import { StyleSheet, View, Pressable, Switch, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { createAnimatedComponent } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
+import { usePressMotion } from "@/hooks/usePressMotion";
 import { Spacing, BorderRadius } from "@/constants/theme";
 
-const isTV = Platform.isTV;
+const AnimatedPressable = createAnimatedComponent(Pressable);
 
 type IoniconsName = keyof typeof Ionicons.glyphMap;
 
@@ -47,7 +42,7 @@ export function SettingsRow({
   rightComponent,
 }: SettingsRowProps) {
   const { theme } = useTheme();
-  const [isFocused, setIsFocused] = useState(false);
+  const motion = usePressMotion({ focusScale: 1.02 });
 
   const content = (
     <View style={styles.container}>
@@ -75,7 +70,7 @@ export function SettingsRow({
             {
               color: destructive
                 ? theme.error
-                : isFocused
+                : motion.isFocused
                   ? "#FFFFFF"
                   : theme.text,
             },
@@ -89,7 +84,7 @@ export function SettingsRow({
             type="small"
             style={[
               styles.subtitle,
-              { color: isFocused ? theme.primary : theme.textSecondary },
+              { color: motion.isFocused ? theme.primary : theme.textSecondary },
             ]}
             numberOfLines={2}
           >
@@ -114,7 +109,7 @@ export function SettingsRow({
           type="small"
           style={[
             styles.value,
-            { color: isFocused ? "#FFFFFF" : theme.textSecondary },
+            { color: motion.isFocused ? "#FFFFFF" : theme.textSecondary },
           ]}
           numberOfLines={1}
         >
@@ -126,7 +121,7 @@ export function SettingsRow({
         <Ionicons
           name="chevron-forward"
           size={20}
-          color={isFocused ? theme.primary : theme.textSecondary}
+          color={motion.isFocused ? theme.primary : theme.textSecondary}
           style={styles.chevron}
         />
       ) : null}
@@ -135,14 +130,16 @@ export function SettingsRow({
 
   if (onPress || isToggle) {
     return (
-      <Pressable
+      <AnimatedPressable
         onPress={
           disabled
             ? undefined
             : onPress || (isToggle ? () => onToggle?.(!toggleValue) : undefined)
         }
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
+        onPressIn={motion.onPressIn}
+        onPressOut={motion.onPressOut}
+        onFocus={motion.onFocus}
+        onBlur={motion.onBlur}
         focusable={true}
         accessibilityRole="button"
         accessibilityLabel={title}
@@ -154,16 +151,14 @@ export function SettingsRow({
               backgroundColor: theme.backgroundDefault,
               opacity: disabled ? 0.5 : 1,
             },
-            isFocused && [
-              styles.pressableFocused,
-              { backgroundColor: theme.primary + "25" },
-            ],
+            motion.isFocused && { backgroundColor: theme.primary + "25" },
+            motion.animatedStyle,
           ] as ViewStyle[]
         }
         testID={`settings-row-${title.toLowerCase().replace(/\s/g, "-")}`}
       >
         {content}
-      </Pressable>
+      </AnimatedPressable>
     );
   }
 
@@ -180,9 +175,6 @@ const styles = StyleSheet.create({
   pressable: {
     borderRadius: BorderRadius.sm,
     marginBottom: Spacing.sm,
-  },
-  pressableFocused: {
-    transform: [{ scale: 1.02 }],
   },
   container: {
     flexDirection: "row",

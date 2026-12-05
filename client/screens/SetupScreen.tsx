@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
 import * as Haptics from "expo-haptics";
+import { useReducedMotion } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -42,6 +43,7 @@ type SetupNavigationProp = NativeStackNavigationProp<
 >;
 
 export default function SetupScreen() {
+  const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<SetupNavigationProp>();
   const route = useRoute<SetupRouteProp>();
@@ -740,7 +742,11 @@ export default function SetupScreen() {
         ) : null}
       </ScrollView>
 
-      <Modal visible={showLoadingModal} transparent animationType="fade">
+      <Modal
+        visible={showLoadingModal}
+        transparent
+        animationType={reducedMotion ? "none" : "fade"}
+      >
         <View style={styles.loadingModal}>
           <View
             style={[

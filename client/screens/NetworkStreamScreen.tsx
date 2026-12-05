@@ -15,6 +15,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { useReducedMotion } from "react-native-reanimated";
 
 import { ThemedView } from "@/components/ThemedView";
 import { TVFocusablePressable } from "@/components/TVFocusablePressable";
@@ -230,6 +231,7 @@ export default function NetworkStreamScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavProp>();
   const { theme } = useTheme();
+  const reducedMotion = useReducedMotion();
 
   const [config, setConfig] = useState<NetworkStreamConfig>(
     DEFAULT_NETWORK_STREAM,
@@ -472,7 +474,7 @@ export default function NetworkStreamScreen() {
       <Modal
         visible={showUserAgentModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowUserAgentModal(false)}
       >
         <Pressable
@@ -528,7 +530,7 @@ export default function NetworkStreamScreen() {
       <Modal
         visible={showDrmSchemeModal}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={() => setShowDrmSchemeModal(false)}
       >
         <Pressable

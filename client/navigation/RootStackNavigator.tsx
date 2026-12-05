@@ -1,6 +1,7 @@
 import React from "react";
 import { View, ActivityIndicator, StyleSheet } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useReducedMotion } from "react-native-reanimated";
 
 import MainTabNavigator from "@/navigation/MainTabNavigator";
 import SetupScreen from "@/screens/SetupScreen";
@@ -35,6 +36,7 @@ const styles = StyleSheet.create({
 export default function RootStackNavigator() {
   const { isLoading } = usePlaylist();
   const screenOptions = useScreenOptions();
+  const reducedMotion = useReducedMotion();
 
   if (isLoading) {
     // Cold start — show a branded loader instead of a black screen while the
@@ -59,7 +61,7 @@ export default function RootStackNavigator() {
         options={{
           headerShown: false,
           presentation: "modal",
-          animation: "slide_from_bottom",
+          animation: reducedMotion ? "none" : "slide_from_bottom",
         }}
       />
       <Stack.Screen
@@ -68,7 +70,7 @@ export default function RootStackNavigator() {
         options={{
           headerShown: false,
           presentation: "fullScreenModal",
-          animation: "fade",
+          animation: reducedMotion ? "none" : "fade",
           autoHideHomeIndicator: true,
           navigationBarHidden: true,
         }}
@@ -78,7 +80,7 @@ export default function RootStackNavigator() {
         component={NetworkStreamScreen}
         options={{
           headerShown: false,
-          animation: "slide_from_right",
+          animation: reducedMotion ? "none" : "slide_from_right",
         }}
       />
       <Stack.Screen
@@ -87,7 +89,7 @@ export default function RootStackNavigator() {
         options={{
           headerShown: false,
           presentation: "fullScreenModal",
-          animation: "fade",
+          animation: reducedMotion ? "none" : "fade",
           autoHideHomeIndicator: true,
           navigationBarHidden: true,
         }}

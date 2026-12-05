@@ -3,16 +3,19 @@ import { StyleSheet, View, Pressable, Platform, ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRecyclingState } from "@shopify/flash-list";
+import { createAnimatedComponent } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { EpgBadge } from "@/components/EpgBadge";
 import { useTheme } from "@/hooks/useTheme";
+import { usePressMotion } from "@/hooks/usePressMotion";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { Channel } from "@/types/playlist";
 import type { EpgNowNext } from "@/types/epg";
 import { TextSizeOption } from "@/lib/storage";
 
 const isTV = Platform.isTV;
+const AnimatedPressable = createAnimatedComponent(Pressable);
 
 interface ChannelCardHorizontalProps {
   channel: Channel;
@@ -58,7 +61,7 @@ function ChannelCardHorizontalInner({
 }: ChannelCardHorizontalProps) {
   const { theme } = useTheme();
   const textStyles = getTextStyles(textSize);
-  const [isFocused, setIsFocused] = useState(false);
+  const motion = usePressMotion({ focusScale: 1.03 });
   // useRecyclingState resets logoError automatically when this cell is recycled
   // to show a different channel, preventing the previous channel's error state
   // from carrying over to the new channel
@@ -81,8 +84,6 @@ function ChannelCardHorizontalInner({
     [onFavoritePress],
   );
 
-  const handleFocus = useCallback(() => setIsFocused(true), []);
-  const handleBlur = useCallback(() => setIsFocused(false), []);
   const handleLogoError = useCallback(() => setLogoError(true), []);
 
   const logoHeight = isUltraWide ? cardWidth * 0.5 : cardWidth * 0.55;
@@ -90,21 +91,25 @@ function ChannelCardHorizontalInner({
   const isCompact = cardWidth < 140;
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={handlePress}
       onLongPress={onLongPress ? handleLongPress : undefined}
       delayLongPress={isTV ? 500 : 400}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
+      onPressIn={motion.onPressIn}
+      onPressOut={motion.onPressOut}
+      onFocus={motion.onFocus}
+      onBlur={motion.onBlur}
       focusable={true}
       style={[
         styles.card,
         {
-          backgroundColor: isFocused ? theme.primary + "25" : themeBackground,
+          backgroundColor: motion.isFocused
+            ? theme.primary + "25"
+            : themeBackground,
           width: cardWidth - 4,
           margin: 2,
-          transform: isFocused ? [{ scale: 1.03 }] : undefined,
         },
+        motion.animatedStyle,
       ]}
       testID={`channel-card-${channel.id}`}
     >
@@ -189,7 +194,7 @@ function ChannelCardHorizontalInner({
           </View>
         )}
       </View>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -211,11 +216,11 @@ export const ChannelCardHorizontal = React.memo(
 );
 
 const styles = StyleSheet.create({
-    card: {
-      borderRadius: 0,
-      borderWidth: 0,
-      borderColor: "transparent",
-    },
+  card: {
+    borderRadius: 0,
+    borderWidth: 0,
+    borderColor: "transparent",
+  },
   logoContainer: {
     width: "100%",
     backgroundColor: "rgba(255,255,255,0.05)",
