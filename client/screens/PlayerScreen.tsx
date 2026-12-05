@@ -292,7 +292,7 @@ export default function PlayerScreen() {
 
   return (
     <View style={[styles.container, { width, height }]}>
-      <StatusBar hidden translucent backgroundColor="transparent" />
+      <StatusBar hidden />
       <AdvancedVideoPlayer
         source={channel.url}
         title={channel.name}

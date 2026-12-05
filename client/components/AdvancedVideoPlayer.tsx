@@ -22,6 +22,7 @@ import {
   AppState,
   AppStateStatus,
   BackHandler,
+  type PressableInstance,
 } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -230,9 +231,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   const prevBtnRef = useRef<any>(null);
   const playPauseBtnRef = useRef<any>(null);
   const nextBtnRef = useRef<any>(null);
-  const seekBarRef = useRef<View | React.ComponentRef<typeof Pressable> | null>(
-    null,
-  );
+  const seekBarRef = useRef<PressableInstance | null>(null);
   const onSeekBarLayout = useCallback((e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
     if (w > 0) seekTooltipBarWidth.value = w;
@@ -2898,12 +2897,12 @@ const st = StyleSheet.create({
     backgroundColor: "#000",
   },
   video: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
 
   // Overlays
   centerOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "rgba(0,0,0,0.75)",
@@ -2954,7 +2953,7 @@ const st = StyleSheet.create({
 
   // Lock
   lockOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "rgba(0,0,0,0.65)",
@@ -2976,7 +2975,7 @@ const st = StyleSheet.create({
 
   // Controls overlay
   controlsOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "space-between",
     backgroundColor: "rgba(0,0,0,0.38)",
     zIndex: 15,

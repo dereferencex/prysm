@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import { ScrollView, type LayoutChangeEvent } from "react-native";
+import { type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
 
 type Axis = "vertical" | "horizontal";
 
@@ -17,7 +17,7 @@ export function useFocusScroll<TKey extends string | number = string>({
   axis = "vertical",
   padding = 24,
 }: UseFocusScrollOptions = {}) {
-  const scrollRef = useRef<ScrollView | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const boundsRef = useRef<Map<TKey, ItemBounds>>(new Map());
   const viewportRef = useRef(0);
   const offsetRef = useRef(0);

@@ -5,8 +5,8 @@
 **A modern, lightweight M3U and Xtream Codes IPTV player for Android &amp; Android TV.**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Android%20TV-3DDC84?logo=android&logoColor=white)](#-supported-platforms)
-[![Framework](https://img.shields.io/badge/Framework-Expo%20SDK%2054%20%7C%20React%20Native-000020?logo=expo&logoColor=white)](#-tech-stack)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](#-tech-stack)
+[![Framework](https://img.shields.io/badge/Framework-Expo%20SDK%2058%20%7C%20React%20Native-000020?logo=expo&logoColor=white)](#-tech-stack)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white)](#-tech-stack)
 [![Version](https://img.shields.io/badge/version-1.5.1-blue.svg)](../../releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](#-license)
 ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/dereferencex/prysm/total?style=flat)
@@ -198,7 +198,7 @@ builds, signs, and publishes every ABI to the release automatically.
 
 | Layer | Choice |
 | --- | --- |
-| Framework | **Expo SDK 54** · React Native (`react-native-tvos` fork) |
+| Framework | **Expo SDK 58** · React Native (`react-native-tvos` fork) |
 | Language | **TypeScript** · **Kotlin** |
 | Navigation | React Navigation 7 |
 | Lists | **FlashList** virtualization |

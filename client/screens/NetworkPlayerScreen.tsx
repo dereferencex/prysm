@@ -170,7 +170,7 @@ export default function NetworkPlayerScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar hidden translucent backgroundColor="transparent" />
+      <StatusBar hidden />
       <AdvancedVideoPlayer
         source={streamUrl}
         title={titleFromUrl(streamUrl)}
