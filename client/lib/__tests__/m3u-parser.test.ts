@@ -160,6 +160,29 @@ describe("parseM3U — ClearKey formats", () => {
   });
 });
 
+describe("parseM3U — DRM metadata scope", () => {
+  test("does not apply neighboring channel DRM directives to an untagged stream", () => {
+    const playlist = parseM3U(
+      `#EXTM3U
+#EXTINF:-1 group-title="Test",Encrypted
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=KID:KEY
+https://example.com/encrypted.mpd
+#EXTINF:-1 group-title="Test",Clear
+https://example.com/clear.m3u8
+#EXTINF:-1 group-title="Test",Another encrypted
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=OTHER:KEY
+https://example.com/another.mpd`,
+      "p",
+    );
+
+    expect(playlist.channels[0].drm?.type).toBe("clearkey");
+    expect(playlist.channels[1].drm).toBeUndefined();
+    expect(playlist.channels[2].drm?.type).toBe("clearkey");
+  });
+});
+
 // ── parseM3U: invalid KODIPROP handling ──────────────────────────────────────
 
 describe("parseM3U — invalid #KODIPROP lines", () => {

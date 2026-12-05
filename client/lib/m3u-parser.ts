@@ -87,22 +87,22 @@ export function parseKodiProp(
 function parseDRM(
   lines: string[],
   currentIndex: number,
-  _url: string,
+  channelStartIndex: number,
 ): { drm?: DRMInfo; headers?: Record<string, string> } {
   const drm: DRMInfo = {};
   const headers: Record<string, string> = {};
   let foundDRM = false;
   let foundHeaders = false;
 
-  // Search both before AND after the URL line within a reasonable window.
-  // Some providers place #KODIPROP tags after #EXTINF but before the URL,
-  // while others may interleave them with other metadata lines.
-  // We scan 30 lines before the URL and up to 5 lines after (the URL itself
-  // is at currentIndex, so lines[currentIndex] is the URL — skip it).
-  const windowStart = Math.max(0, currentIndex - 30);
-  const windowEnd = Math.min(lines.length - 1, currentIndex + 5);
+  let windowEnd = currentIndex;
+  while (
+    windowEnd + 1 < lines.length &&
+    !lines[windowEnd + 1].startsWith("#EXTINF:")
+  ) {
+    windowEnd++;
+  }
 
-  for (let i = windowStart; i <= windowEnd; i++) {
+  for (let i = channelStartIndex; i <= windowEnd; i++) {
     if (i === currentIndex) continue; // skip the URL line itself
     const line = lines[i];
 
@@ -312,14 +312,20 @@ export function parseM3U(
   const seenIds = new Set<string>();
 
   let currentChannel: Partial<Channel> = {};
+  let currentChannelStartIndex = 0;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
     if (line.startsWith("#EXTINF:")) {
       currentChannel = parseExtInf(line);
+      currentChannelStartIndex = i;
     } else if (line && !line.startsWith("#") && currentChannel.name) {
-      const { drm, headers: drmHeaders } = parseDRM(lines, i, line);
+      const { drm, headers: drmHeaders } = parseDRM(
+        lines,
+        i,
+        currentChannelStartIndex,
+      );
 
       const { cleanUrl, headers: urlHeaders } = parseUrlHeaders(line);
 
