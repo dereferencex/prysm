@@ -1010,10 +1010,14 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
     isEnteringPipRef.current = true;
     void Promise.resolve(TvPlayerCommands.enterPip(tvPlayerRef))
       .then((entered) => {
-        if (entered !== true) isEnteringPipRef.current = false;
+        if (entered !== true) {
+          isEnteringPipRef.current = false;
+          if (!isInPiPRef.current) showAndScheduleHideRef.current();
+        }
       })
       .catch(() => {
         isEnteringPipRef.current = false;
+        if (!isInPiPRef.current) showAndScheduleHideRef.current();
       });
     // Safety net — never leave the flag stuck if the transition event is lost
     // (unsupported OEMs, process pressure, etc.), otherwise backgrounding the

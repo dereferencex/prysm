@@ -296,6 +296,16 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
                 PackageManager.FEATURE_PICTURE_IN_PICTURE,
             )
 
+    private fun getPipAspectRatio(): Rational {
+        val ratio = PipRegistry.aspectRatio
+        val value = ratio.numerator.toFloat() / ratio.denominator
+        val min = 1f / 2.39f
+        val max = 2.39f
+        if (value in min..max) return ratio
+        val clamped = value.coerceIn(min, max)
+        return Rational((clamped * 1000).toInt(), 1000)
+    }
+
     /** Returns true when PiP entry was initiated. */
     fun enterPip(): Boolean {
         if (!isPiPSupported()) return false
@@ -307,7 +317,7 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
         try {
             val ratio = PipRegistry.aspectRatio
             val builder = PictureInPictureParams.Builder()
-                .setAspectRatio(Rational(ratio.numerator, ratio.denominator))
+                .setAspectRatio(getPipAspectRatio())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 builder.setAutoEnterEnabled(false)
                 // Seamless resize must stay ENABLED (the framework default).
@@ -329,12 +339,18 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
                     val videoRatio =
                         ratio.numerator.toFloat() / ratio.denominator.toFloat()
                     val viewRatio = w.toFloat() / h
-                    if (videoRatio > 0f && viewRatio > videoRatio) {
-                        val inset = (w - h * videoRatio).toInt() / 2
-                        contentRect.inset(inset, 0)
-                    } else if (videoRatio > 0f && viewRatio < videoRatio) {
-                        val inset = (h - w / videoRatio).toInt() / 2
-                        contentRect.inset(0, inset)
+                    if (videoRatio > 0f && viewRatio > 0f) {
+                        if (videoRatio > viewRatio) {
+                            val inset = ((h - w / videoRatio) / 2)
+                                .toInt()
+                                .coerceIn(0, h / 2)
+                            contentRect.inset(0, inset)
+                        } else if (videoRatio < viewRatio) {
+                            val inset = ((w - h * videoRatio) / 2)
+                                .toInt()
+                                .coerceIn(0, w / 2)
+                            contentRect.inset(inset, 0)
+                        }
                     }
                     builder.setSourceRectHint(contentRect)
                 }
@@ -563,7 +579,7 @@ class TvPlayerView(context: Context, appContext: AppContext) : ExpoView(context,
                         if (PipRegistry.isInPipMode) {
                             appContext.currentActivity?.setPictureInPictureParams(
                                 PictureInPictureParams.Builder()
-                                    .setAspectRatio(PipRegistry.aspectRatio)
+                                    .setAspectRatio(getPipAspectRatio())
                                     .build(),
                             )
                         }
