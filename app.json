@@ -7,8 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "prysmplayer",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "jsEngine": "hermes",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.prysmplayer.app"
@@ -19,12 +17,10 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.prysmplayer.app",
       "versionCode": 10501,
       "allowBackup": false,
-      "jsEngine": "hermes",
       "permissions": [
         "REQUEST_INSTALL_PACKAGES"
       ]
