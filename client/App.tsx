@@ -36,6 +36,7 @@ import {
   isManualOrientationLockActive,
   setManualOrientationLock,
 } from "@/lib/orientation";
+import { getSettings } from "@/lib/storage";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 // Deep link config — handles prysmplayer://play?channelId=<id> from the
@@ -85,6 +86,14 @@ function AppContent() {
         routeName === "Player" || routeName === "NetworkPlayer";
 
       if (isPlayerRoute) {
+        const settings = await getSettings();
+        if (settings.alwaysLandscape) {
+          setManualOrientationLock(true);
+          await ScreenOrientation.lockAsync(
+            ScreenOrientation.OrientationLock.LANDSCAPE,
+          );
+          return;
+        }
         // A manual lock from the in-player rotate button wins — switching
         // channels must not silently drop it.
         if (!isManualOrientationLockActive()) {

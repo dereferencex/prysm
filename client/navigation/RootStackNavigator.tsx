@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
 });
 
 export default function RootStackNavigator() {
-  const { isLoading } = usePlaylist();
+  const { isLoading, settings } = usePlaylist();
   const screenOptions = useScreenOptions();
   const reducedMotion = useReducedMotion();
 
@@ -67,13 +67,17 @@ export default function RootStackNavigator() {
       <Stack.Screen
         name="Player"
         component={PlayerScreen}
-        options={{
+        options={() => ({
           headerShown: false,
           presentation: "fullScreenModal",
-          animation: reducedMotion ? "none" : "slide_from_bottom",
+          animation: reducedMotion
+            ? "none"
+            : settings.alwaysLandscape
+              ? "slide_from_right"
+              : "slide_from_bottom",
           autoHideHomeIndicator: true,
           navigationBarHidden: true,
-        }}
+        })}
       />
       <Stack.Screen
         name="NetworkStream"
@@ -86,13 +90,17 @@ export default function RootStackNavigator() {
       <Stack.Screen
         name="NetworkPlayer"
         component={NetworkPlayerScreen}
-        options={{
+        options={() => ({
           headerShown: false,
           presentation: "fullScreenModal",
-          animation: reducedMotion ? "none" : "slide_from_bottom",
+          animation: reducedMotion
+            ? "none"
+            : settings.alwaysLandscape
+              ? "slide_from_right"
+              : "slide_from_bottom",
           autoHideHomeIndicator: true,
           navigationBarHidden: true,
-        }}
+        })}
       />
       <Stack.Screen
         name="Logs"

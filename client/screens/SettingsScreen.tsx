@@ -323,6 +323,11 @@ export default function SettingsScreen({
     updateSettings({ backgroundPlay: value });
   };
 
+  const handleToggleAlwaysLandscape = (value: boolean) => {
+    if (!isTV) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    updateSettings({ alwaysLandscape: value });
+  };
+
   const handleToggleSeekBarOnLive = (value: boolean) => {
     if (!isTV) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     updateSettings({ showSeekBarOnLive: value });
@@ -769,6 +774,14 @@ export default function SettingsScreen({
                 isToggle
                 toggleValue={settings.backgroundPlay}
                 onToggle={handleToggleBackgroundPlay}
+              />
+              <SettingsRow
+                icon="phone-landscape-outline"
+                title="Always Landscape"
+                subtitle="Always play channels in landscape mode"
+                isToggle
+                toggleValue={settings.alwaysLandscape}
+                onToggle={handleToggleAlwaysLandscape}
               />
               <SettingsRow
                 icon="radio-outline"

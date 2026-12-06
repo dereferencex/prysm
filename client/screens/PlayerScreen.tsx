@@ -304,6 +304,7 @@ export default function PlayerScreen() {
         playerEngine={settings.playerEngine}
         decoderPreference={settings.decoderPreference}
         showSeekBarOnLive={settings.showSeekBarOnLive}
+        alwaysLandscape={settings.alwaysLandscape}
         drm={drmConfig}
         headers={streamHeaders}
         qualities={DEFAULT_QUALITIES}

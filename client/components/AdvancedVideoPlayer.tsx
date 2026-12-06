@@ -195,6 +195,7 @@ export interface AdvancedVideoPlayerProps {
   onFavoritePress?: () => void;
   isLive?: boolean;
   showSeekBarOnLive?: boolean;
+  alwaysLandscape?: boolean;
 }
 
 type ContentFit = "contain" | "cover" | "fill";
@@ -258,6 +259,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
   onFavoritePress,
   isLive = true,
   showSeekBarOnLive = false,
+  alwaysLandscape = false,
 }: AdvancedVideoPlayerProps) {
   const { theme } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -2165,7 +2167,7 @@ export const AdvancedVideoPlayer = React.memo(function AdvancedVideoPlayer({
                 </TVFocusablePressable>
 
                 {/* Rotate screen — phones/tablets only; TV is always landscape */}
-                {!isTV ? (
+                {!isTV && !alwaysLandscape ? (
                   <TVFocusablePressable
                     onPress={handleRotate}
                     baseStyle={st.toolBtn}

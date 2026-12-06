@@ -91,6 +91,7 @@ export type DecoderPreference = "auto" | "hardware" | "software";
 export interface AppSettings {
   autoPlay: boolean;
   backgroundPlay: boolean;
+  alwaysLandscape: boolean;
   videoQuality: "auto" | "high" | "medium" | "low";
   showCategoryFilter: boolean;
   autoRefreshInterval: AutoRefreshInterval;
@@ -121,6 +122,7 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   autoPlay: true,
   backgroundPlay: false,
+  alwaysLandscape: false,
   videoQuality: "auto",
   showCategoryFilter: true,
   autoRefreshInterval: "off",
