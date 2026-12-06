@@ -7,21 +7,38 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+## [1.5.2] — 2026-12-06
+
 ### Added
-- Added an opt-in setting to show the seek bar on live streams with a
-  seekable window.
+- **Always Landscape** playback option for watching every channel in landscape.
+- An opt-in setting to show the seek bar on live streams with a seekable window.
+- **Donation link** in Settings.
+- **App-wide motion** with reduced-motion support across buttons, cards, focus,
+  and screen transitions.
 
 ### Changed
+- Updated the app logo, launcher icons, Android TV banner, and fallback theme colors.
 - Improved log diagnostics with explicit native capture status, restart recovery,
   clearer filtering, and direct copy / text export actions.
 - Added an Auto / hardware / software decoder preference for ExoPlayer and VLC.
 - Removed manual TV interface selection; TV layouts now follow device detection.
+- Updated Expo SDK 58 dependencies and resolved audit findings.
 
 ### Fixed
+- System media controls now show the current channel's title, artist, and artwork.
+- Corrected Picture-in-Picture source bounds and video sizing, and smoothed the
+  PiP entry/exit transitions.
+- Fixed player retry and engine fallback state.
+- Applied DRM license headers correctly, improved DRM diagnostics, and scoped
+  M3U DRM metadata to its own entry.
+- Improved ExoPlayer buffering resilience and fixed radio stream cutouts by using
+  native user agents.
 - Moved the LIVE badge to the left of the progress row and hid elapsed/duration
   labels for live channels, even if the stream reports a finite duration.
+- Hid the live seek bar when it is disabled.
 - Added slide-out transitions when leaving playback and avoided pausing the
   native player before its view cleanup to prevent exit flicker.
+- Fixed the logcat reader's coroutine activity check.
 
 ## [1.5.1] — 2026-11-28
 
@@ -110,6 +127,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
   favorites, adaptive streaming (HLS/DASH/MSS), quality selection, and the
   Android TV remote experience.
 
+[1.5.2]: https://github.com/dereferencex/prysm/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/dereferencex/prysm/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/dereferencex/prysm/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/dereferencex/prysm/compare/v1.4.1...v1.4.2
