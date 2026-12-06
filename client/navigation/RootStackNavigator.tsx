@@ -43,7 +43,7 @@ export default function RootStackNavigator() {
     // playlist/storage hydrates.
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4DD0E1" />
+        <ActivityIndicator size="large" color="#F0F0F2" />
       </View>
     );
   }

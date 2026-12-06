@@ -1,7 +1,9 @@
 import { Platform } from "react-native";
 
-const primaryCyan = "#4DD0E1";
-const primaryCyanLight = "#80DEEA";
+const primaryNeutral = "#F0F0F2";
+const primaryNeutralLight = "#FFFFFF";
+const primaryLightTheme = "#18181B";
+const primaryLightThemeLight = "#27272A";
 
 export const Colors = {
   light: {
@@ -9,11 +11,11 @@ export const Colors = {
     textSecondary: "#6B7280",
     buttonText: "#FFFFFF",
     tabIconDefault: "#9CA3AF",
-    tabIconSelected: primaryCyan,
-    link: primaryCyan,
-    primary: primaryCyan,
-    primaryLight: primaryCyanLight,
-    backgroundRoot: "#F9FAFB",
+    tabIconSelected: primaryLightTheme,
+    link: primaryLightTheme,
+    primary: primaryLightTheme,
+    primaryLight: primaryLightThemeLight,
+    backgroundRoot: "#FFFFFF",
     backgroundDefault: "#FFFFFF",
     backgroundSecondary: "#F3F4F6",
     backgroundTertiary: "#E5E7EB",
@@ -26,14 +28,14 @@ export const Colors = {
     textSecondary: "#9CA3AF",
     buttonText: "#0F0F0F",
     tabIconDefault: "#6B7280",
-    tabIconSelected: primaryCyan,
-    link: primaryCyan,
-    primary: primaryCyan,
-    primaryLight: primaryCyanLight,
-    backgroundRoot: "#0F0F0F",
-    backgroundDefault: "#1A1A1A",
-    backgroundSecondary: "#2A2A2A",
-    backgroundTertiary: "#3A3A3A",
+    tabIconSelected: primaryNeutral,
+    link: primaryNeutral,
+    primary: primaryNeutral,
+    primaryLight: primaryNeutralLight,
+    backgroundRoot: "#0A0A0A",
+    backgroundDefault: "#111113",
+    backgroundSecondary: "#1A1A1D",
+    backgroundTertiary: "#26272A",
     success: "#10B981",
     error: "#EF4444",
     overlay: "rgba(0,0,0,0.6)",
@@ -43,14 +45,14 @@ export const Colors = {
     textSecondary: "#8A8F98",
     buttonText: "#FFFFFF",
     tabIconDefault: "#5B6068",
-    tabIconSelected: primaryCyan,
-    link: primaryCyan,
-    primary: primaryCyan,
-    primaryLight: primaryCyanLight,
-    backgroundRoot: "#000000",
-    backgroundDefault: "#050507",
-    backgroundSecondary: "#111318",
-    backgroundTertiary: "#1D2026",
+    tabIconSelected: primaryNeutral,
+    link: primaryNeutral,
+    primary: primaryNeutral,
+    primaryLight: primaryNeutralLight,
+    backgroundRoot: "#0A0A0A",
+    backgroundDefault: "#0A0A0A",
+    backgroundSecondary: "#171719",
+    backgroundTertiary: "#26272A",
     success: "#10B981",
     error: "#EF4444",
     overlay: "rgba(0,0,0,0.75)",
