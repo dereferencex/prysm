@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect } from "react";
+import { InteractionManager } from "react-native";
 import { StyleSheet, View, ActivityIndicator, Platform } from "react-native";
 import {
   NavigationContainer,
@@ -80,31 +81,37 @@ function AppContent() {
         return;
       }
 
-      const state = navigationRef.getRootState();
-      const routeName = state?.routes[state.index]?.name;
-      const isPlayerRoute =
-        routeName === "Player" || routeName === "NetworkPlayer";
+      // Defer orientation lock until after the navigation transition has
+      // finished. Locking immediately on route change interrupts the native
+      // screen transition (especially slide_from_bottom for the player), so
+      // the enter/exit animation never plays when alwaysLandscape is on.
+      await InteractionManager.runAfterInteractions(async () => {
+        const state = navigationRef.getRootState();
+        const routeName = state?.routes[state.index]?.name;
+        const isPlayerRoute =
+          routeName === "Player" || routeName === "NetworkPlayer";
 
-      if (isPlayerRoute) {
-        const settings = await getSettings();
-        if (settings.alwaysLandscape) {
-          setManualOrientationLock(true);
+        if (isPlayerRoute) {
+          const settings = await getSettings();
+          if (settings.alwaysLandscape) {
+            setManualOrientationLock(true);
+            await ScreenOrientation.lockAsync(
+              ScreenOrientation.OrientationLock.LANDSCAPE,
+            );
+            return;
+          }
+          // A manual lock from the in-player rotate button wins — switching
+          // channels must not silently drop it.
+          if (!isManualOrientationLockActive()) {
+            await ScreenOrientation.unlockAsync();
+          }
+        } else {
+          setManualOrientationLock(false);
           await ScreenOrientation.lockAsync(
-            ScreenOrientation.OrientationLock.LANDSCAPE,
+            ScreenOrientation.OrientationLock.PORTRAIT_UP,
           );
-          return;
         }
-        // A manual lock from the in-player rotate button wins — switching
-        // channels must not silently drop it.
-        if (!isManualOrientationLockActive()) {
-          await ScreenOrientation.unlockAsync();
-        }
-      } else {
-        setManualOrientationLock(false);
-        await ScreenOrientation.lockAsync(
-          ScreenOrientation.OrientationLock.PORTRAIT_UP,
-        );
-      }
+      }).promise;
     } catch (error) {
       console.log("Orientation lock not supported:", error);
     }
