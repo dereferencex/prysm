@@ -71,6 +71,40 @@ function argbToHex(argb: number): string {
 }
 
 /**
+ * Pick the most useful wallpaper seed. Android's "primary" color can be a
+ * near-black/near-gray area of the wallpaper (e.g. mostly-black wallpaper with
+ * yellow patterns), whose tiny hue bias gets amplified into a random vivid
+ * accent. Prefer the most chromatic candidate; fall back to primary order.
+ */
+function pickBestSeed(seed: WallpaperSeed | null | undefined): string | null {
+  const candidates = [seed?.primary, seed?.secondary, seed?.tertiary].filter(
+    (v): v is string => typeof v === "string" && v.length > 0,
+  );
+  if (candidates.length === 0) return null;
+
+  let best: { hex: string; chroma: number; index: number } | null = null;
+  for (let index = 0; index < candidates.length; index++) {
+    const hex = candidates[index];
+    const argb = hexToArgb(hex);
+    if (argb === null) continue;
+    try {
+      const chroma = Hct.fromInt(argb).chroma;
+      if (
+        !best ||
+        chroma > best.chroma + 3 ||
+        (Math.abs(chroma - best.chroma) <= 3 && index < best.index)
+      ) {
+        best = { hex, chroma, index };
+      }
+    } catch {
+      // Ignore malformed candidate and try the next one.
+    }
+  }
+
+  return best?.hex ?? candidates[0];
+}
+
+/**
  * Material You role → tonal palette tone (true HCT tones: 0 black,
  * 100 white). Mirrors the static theme's hierarchy so enabling dynamic
  * colors changes hue/tint without breaking the layout's contrast rhythm.
@@ -120,10 +154,15 @@ function paletteFromSeed(
   if (argb === null) return null;
   try {
     const cam = Hct.fromInt(argb);
-    // Google's scheme rules: accent chroma clamped to >=48, neutrals fixed low.
-    const a1 = TonalPalette.fromHueAndChroma(cam.hue, Math.max(48, cam.chroma));
-    const n1 = TonalPalette.fromHueAndChroma(cam.hue, 4);
-    const n2 = TonalPalette.fromHueAndChroma(cam.hue, 8);
+    // For very low-chroma seeds (black/white/gray wallpapers), hue is noise and
+    // forcing chroma to 48 invents a random vivid accent (e.g. teal). Keep those
+    // neutral; otherwise follow Monet's accent-chroma rule.
+    const accentChroma = cam.chroma < 8 ? 0 : Math.max(48, cam.chroma);
+    const neutralChroma = cam.chroma < 8 ? 2 : 4;
+    const neutralVariantChroma = cam.chroma < 8 ? 4 : 8;
+    const a1 = TonalPalette.fromHueAndChroma(cam.hue, accentChroma);
+    const n1 = TonalPalette.fromHueAndChroma(cam.hue, neutralChroma);
+    const n2 = TonalPalette.fromHueAndChroma(cam.hue, neutralVariantChroma);
     const palettes = { a1, n1, n2 };
     const out = {} as DynamicPalette;
     for (const key of Object.keys(SEED_TONES) as (keyof DynamicPalette)[]) {
@@ -159,7 +198,7 @@ export function getDynamicPalette(isDark: boolean): DynamicPalette | null {
     // Preferred: synthesize from the wallpaper itself — works everywhere.
     if (typeof DynamicColorModule?.getWallpaperSeed === "function") {
       const seed = DynamicColorModule.getWallpaperSeed();
-      const seedHex = seed?.primary || seed?.secondary || seed?.tertiary;
+      const seedHex = pickBestSeed(seed);
       if (seedHex) palette = paletteFromSeed(seedHex, isDark);
     }
     // Fallback: framework resources (only meaningful on true-Monet builds).
