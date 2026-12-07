@@ -70,11 +70,7 @@ export default function RootStackNavigator() {
         options={() => ({
           headerShown: false,
           presentation: "fullScreenModal",
-          animation: reducedMotion
-            ? "none"
-            : settings.alwaysLandscape
-              ? "slide_from_right"
-              : "slide_from_bottom",
+          animation: reducedMotion ? "none" : "slide_from_bottom",
           autoHideHomeIndicator: true,
           navigationBarHidden: true,
         })}
@@ -93,11 +89,7 @@ export default function RootStackNavigator() {
         options={() => ({
           headerShown: false,
           presentation: "fullScreenModal",
-          animation: reducedMotion
-            ? "none"
-            : settings.alwaysLandscape
-              ? "slide_from_right"
-              : "slide_from_bottom",
+          animation: reducedMotion ? "none" : "slide_from_bottom",
           autoHideHomeIndicator: true,
           navigationBarHidden: true,
         })}
