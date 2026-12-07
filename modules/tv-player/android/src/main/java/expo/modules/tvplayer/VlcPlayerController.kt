@@ -517,6 +517,29 @@ class VlcPlayerController(
                         }
                         textureGlobalLayoutListener = glo
                         textureView?.viewTreeObserver?.addOnGlobalLayoutListener(glo)
+
+                        // Also handle destroy for the already-available surface. Without this,
+                        // a back-gesture / view teardown can destroy the SurfaceTexture before
+                        // release() runs, leaving VLC rendering into freed memory (native crash).
+                        // This mirrors the SurfaceHolder.Callback surfaceDestroyed() fix above.
+                        val tsl = object : TextureView.SurfaceTextureListener {
+                            override fun onSurfaceTextureAvailable(surfaceTexture: SurfaceTexture, width: Int, height: Int) {}
+                            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
+                            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                                if (!released) {
+                                    try {
+                                        mediaPlayer?.vlcVout?.setVideoSurface(null, null)
+                                        mediaPlayer?.vlcVout?.detachViews()
+                                    } catch (e: Exception) {
+                                        Log.w(TAG, "Error detaching VLC on surfaceTextureDestroyed: ${e.message}")
+                                    }
+                                }
+                                return false
+                            }
+                            override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+                        }
+                        textureSurfaceListener = tsl
+                        textureView?.surfaceTextureListener = tsl
                     } else {
                         Log.d(TAG, "SurfaceTexture not ready, waiting...")
                         // ── TextureView.SurfaceTextureListener ─────────────
@@ -556,21 +579,6 @@ class VlcPlayerController(
                                 }
                                 textureGlobalLayoutListener = glo
                                 textureView?.viewTreeObserver?.addOnGlobalLayoutListener(glo)
-
-                                val lcl = View.OnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
-                                    if (released) return@OnLayoutChangeListener
-                                    val w = right - left
-                                    val h = bottom - top
-                                    if (w > 0 && h > 0) {
-                                        mediaPlayer?.vlcVout?.setWindowSize(w, h)
-                                        updateVlcScale()
-                                    }
-                                }
-                                textureLayoutChangeListener?.let {
-                                    textureView?.removeOnLayoutChangeListener(it)
-                                }
-                                textureLayoutChangeListener = lcl
-                                textureView?.addOnLayoutChangeListener(lcl)
                             }
                             override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
                             override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
@@ -580,6 +588,7 @@ class VlcPlayerController(
                                 if (!released) {
                                     try {
                                         mediaPlayer?.vlcVout?.setVideoSurface(null, null)
+                                        mediaPlayer?.vlcVout?.detachViews()
                                     } catch (e: Exception) {
                                         Log.w(TAG, "Error detaching VLC on surfaceTextureDestroyed: ${e.message}")
                                     }
