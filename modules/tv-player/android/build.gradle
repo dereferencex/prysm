@@ -8,11 +8,19 @@ android {
   defaultConfig {
     minSdkVersion safeExtGet("minSdkVersion", 24)
     targetSdkVersion safeExtGet("targetSdkVersion", 35)
-    
+
     // Ensure VLC native libraries are properly packaged
     ndk {
       abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
     }
+
+    // libvlc-all ships no ProGuard rules, and libvlcjni.so looks its classes up
+    // by name via FindClass() in JNI_OnLoad. Without these, R8 strips the
+    // JNI-only ones (MediaDiscoverer, RendererDiscoverer, Dialog, ...),
+    // JNI_OnLoad returns JNI_ERR and LibVLC calls System.exit(1) — killing the
+    // app as soon as VLC is used as the player engine. consumerProguardFiles
+    // merges them into any consuming app's R8 run.
+    consumerProguardFiles 'consumer-rules.pro'
   }
 
   compileOptions {
@@ -75,25 +83,11 @@ dependencies {
   implementation "androidx.core:core-ktx:1.13.1"
 }
 
-// ProGuard / R8 rules for VLC
-def proguardRules = """
--keep class org.videolan.libvlc.** { *; }
--keep class org.videolan.libvlc.util.** { *; }
--keep class org.videolan.medialibrary.** { *; }
--dontwarn org.videolan.libvlc.**
--dontwarn org.videolan.medialibrary.**
-"""
-
-android.libraryVariants.all { variant ->
-  def proguardTask = tasks.register("generateVlcProguardRulesFor${variant.name.capitalize()}", DefaultTask) {
-    def outFile = file("${buildDir}/generated/vlc-proguard/${variant.name}/vlc-rules.pro")
-    doLast {
-      outFile.parentFile.mkdirs()
-      outFile.text = proguardRules
-    }
-  }
-  variant.preBuildProvider.configure { dependsOn(proguardTask) }
-}
+// ProGuard / R8 rules for VLC live in consumer-rules.pro (wired in above via
+// consumerProguardFiles). They used to be generated into
+// build/generated/vlc-proguard/<variant>/vlc-rules.pro by a task here, but that
+// file was never referenced by anything, so R8 never saw the rules and stripped
+// libvlc's JNI-only classes — crashing the app on LibVLC init.
 
 def safeExtGet(prop, fallback) {
   rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
