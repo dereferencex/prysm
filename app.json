@@ -2,7 +2,7 @@
   "expo": {
     "name": "Prysm",
     "slug": "prysm",
-    "version": "1.5.2",
+    "version": "1.5.3",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "prysmplayer",
@@ -19,7 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.prysmplayer.app",
-      "versionCode": 10502,
+      "versionCode": 10503,
       "allowBackup": false,
       "permissions": [
         "REQUEST_INSTALL_PACKAGES"

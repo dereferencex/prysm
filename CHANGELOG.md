@@ -7,6 +7,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+## [1.5.3] — 2026-12-08
+
+### Fixed
+- **Large playlists now save completely** — raised the Android AsyncStorage cap
+  from 6 MB to 256 MB so 50k+ channel playlists no longer stop mid-save with
+  `SQLITE_FULL`. Thanks to [@pgfsim](https://github.com/pgfsim) for the
+  contribution.
+- **VLC engine no longer crashes on launch in release builds** — R8 stripped the
+  libvlc classes that JNI resolves by name, so selecting VLC as the player
+  engine exited the whole app. The keep rules are now shipped as real consumer
+  rules and injected into the generated `proguard-rules.pro`.
+- VLC no longer crashes when the TextureView surface is destroyed during a back
+  gesture or view teardown.
+- Dynamic color no longer derives a random vivid accent from near-black or
+  near-gray wallpapers; the most chromatic wallpaper seed is preferred and
+  low-chroma seeds stay neutral.
+- Entering playback uses the same slide transition regardless of the
+  always-landscape setting.
+
 ## [1.5.2] — 2026-12-06
 
 ### Added
@@ -127,6 +146,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
   favorites, adaptive streaming (HLS/DASH/MSS), quality selection, and the
   Android TV remote experience.
 
+[1.5.3]: https://github.com/dereferencex/prysm/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/dereferencex/prysm/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/dereferencex/prysm/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/dereferencex/prysm/compare/v1.4.2...v1.5.0

@@ -14,7 +14,7 @@ A modern, lightweight **M3U &amp; Xtream Codes IPTV player** for Android and And
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Android%20TV-3DDC84?logo=android&logoColor=white)](#-supported-platforms)
 [![Framework](https://img.shields.io/badge/Framework-Expo%20SDK%2058%20%7C%20React%20Native-000020?logo=expo&logoColor=white)](#-tech-stack)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white)](#-tech-stack)
-[![Version](https://img.shields.io/badge/version-1.5.2-blue.svg)](../../releases)
+[![Version](https://img.shields.io/badge/version-1.5.3-blue.svg)](../../releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](#-license)
 [![GitHub stars](https://img.shields.io/github/stars/dereferencex/prysm?style=flat&logo=github)](https://github.com/dereferencex/prysm/stargazers)
 ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/dereferencex/prysm/total?style=flat)
