@@ -1,3 +1,4 @@
+import type { XtreamAccountInfo } from "@/types/playlist";
 export interface XtreamCredentials {
   server: string;
   username: string;
@@ -125,6 +126,26 @@ export interface XtreamChannelDraft {
   logo?: string;
   group: string;
   tvgId?: string;
+}
+
+/** Extracts subscription details from a player_api.php `user_info`. */
+export function parseXtreamAccountInfo(
+  userInfo: any,
+): XtreamAccountInfo | undefined {
+  if (!userInfo || typeof userInfo !== "object") return undefined;
+  const num = (v: any) => {
+    const n = Number(v);
+    return v === null || v === undefined || v === "" || !Number.isFinite(n)
+      ? undefined
+      : n;
+  };
+  const exp = num(userInfo.exp_date);
+  return {
+    expiresAt: exp && exp > 0 ? exp * 1000 : null,
+    status: typeof userInfo.status === "string" ? userInfo.status : undefined,
+    maxConnections: num(userInfo.max_connections),
+    activeConnections: num(userInfo.active_cons),
+  };
 }
 
 /** Picks the stream container to request, preferring MPEG-TS like get.php. */

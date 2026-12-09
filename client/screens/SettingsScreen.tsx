@@ -1,3 +1,4 @@
+import type { XtreamAccountInfo } from "@/types/playlist";
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import {
   StyleSheet,
@@ -186,6 +187,29 @@ const DECODER_PREFERENCE_OPTIONS = [
     desc: "Prioritize software decoding; may use more battery",
   },
 ];
+
+function formatAccountInfo(account?: XtreamAccountInfo): string {
+  if (!account) return "";
+  let text: string;
+  if (account.expiresAt === null) {
+    text = "Never expires";
+  } else {
+    const days = Math.ceil((account.expiresAt - Date.now()) / 86400000);
+    const date = new Date(account.expiresAt).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    if (days < 0) text = `Expired ${date}`;
+    else if (days <= 7)
+      text = `Expires ${date} (${days} day${days === 1 ? "" : "s"} left)`;
+    else text = `Expires ${date}`;
+  }
+  if (account.maxConnections !== undefined) {
+    text += ` · ${account.maxConnections} stream${account.maxConnections === 1 ? "" : "s"}`;
+  }
+  return "\n" + text;
+}
 
 export default function SettingsScreen({
   embedded = false,
@@ -705,7 +729,7 @@ export default function SettingsScreen({
                 title="Active Playlist"
                 subtitle={
                   playlist
-                    ? `${playlist.channels.length} channels`
+                    ? `${playlist.channels.length.toLocaleString()} channels${formatAccountInfo(playlist.account)}`
                     : "No playlist loaded"
                 }
                 value={getActivePlaylistName()}

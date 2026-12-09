@@ -156,6 +156,7 @@ interface PlaylistMeta {
   totalChannels: number;
   chunkCount: number;
   epgUrls?: string[];
+  account?: Playlist["account"];
 }
 
 interface MinimalChannel {
@@ -273,6 +274,7 @@ export async function savePlaylist(
       totalChannels: channels.length,
       chunkCount,
       epgUrls: playlist.epgUrls,
+      account: playlist.account,
     };
 
     await AsyncStorage.setItem(
@@ -389,6 +391,7 @@ export async function getPlaylist(
       lastUpdated: meta.lastUpdated,
       channels,
       epgUrls: meta.epgUrls,
+      account: meta.account,
     };
   } catch (error) {
     console.error("Error getting playlist:", error);

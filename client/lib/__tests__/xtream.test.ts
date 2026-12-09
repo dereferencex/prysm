@@ -169,3 +169,29 @@ describe("xtreamLiveToChannels", () => {
     });
   });
 });
+
+describe("parseXtreamAccountInfo", () => {
+  const { parseXtreamAccountInfo } = require("../xtream");
+  it("converts exp_date seconds to ms and reads connections", () => {
+    expect(
+      parseXtreamAccountInfo({
+        exp_date: "1773446400",
+        status: "Active",
+        max_connections: "1",
+        active_cons: "0",
+      }),
+    ).toEqual({
+      expiresAt: 1773446400000,
+      status: "Active",
+      maxConnections: 1,
+      activeConnections: 0,
+    });
+  });
+  it("treats a missing or zero exp_date as never expiring", () => {
+    expect(parseXtreamAccountInfo({ exp_date: null }).expiresAt).toBeNull();
+    expect(parseXtreamAccountInfo({ exp_date: "0" }).expiresAt).toBeNull();
+  });
+  it("returns undefined without user_info", () => {
+    expect(parseXtreamAccountInfo(undefined)).toBeUndefined();
+  });
+});
