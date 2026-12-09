@@ -308,8 +308,14 @@ async function fetchXmlContent(url: string): Promise<string> {
       }
       // Binary (probably gzip) despite a non-.gz URL — fall through.
     }
-  } catch {
-    // fall through to JS fetch
+    if (result.error === "TOO_LARGE") {
+      // Retrying with JS fetch would buffer the same huge file in memory
+      // and crash the app, so give up on this guide instead.
+      throw new Error("EPG guide is too large to load on this device");
+    }
+  } catch (e: any) {
+    if (e?.message?.includes("too large")) throw e;
+    // otherwise fall through to JS fetch
   }
   const response = await fetch(url, {
     headers: { "User-Agent": PRYSM_USER_AGENT, Accept: "*/*" },

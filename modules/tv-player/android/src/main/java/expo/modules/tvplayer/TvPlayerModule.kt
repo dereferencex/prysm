@@ -15,6 +15,14 @@ class TvPlayerModule : Module() {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    private val MAX_FETCH_BYTES = 150L * 1024 * 1024
+
+    private fun tooLarge() = mapOf(
+        "success" to false,
+        "error" to "TOO_LARGE",
+        "content" to ""
+    )
+
     private val BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
     override fun definition() = ModuleDefinition {
@@ -37,12 +45,32 @@ class TvPlayerModule : Module() {
                         "content" to ""
                     )
                 }
-                val content = response.body?.string() ?: ""
+                val body = response.body
+                val declared = body?.contentLength() ?: -1L
+                if (body == null || declared > MAX_FETCH_BYTES) {
+                    body?.close()
+                    return@AsyncFunction tooLarge()
+                }
+                // Read with a hard cap so an oversized response (e.g. a full
+                // provider XMLTV guide) fails cleanly instead of exhausting
+                // the Java heap and killing the app.
+                val source = body.source()
+                val buffer = okio.Buffer()
+                while (source.read(buffer, 64 * 1024) != -1L) {
+                    if (buffer.size > MAX_FETCH_BYTES) {
+                        body.close()
+                        buffer.clear()
+                        return@AsyncFunction tooLarge()
+                    }
+                }
+                body.close()
                 mapOf(
                     "success" to true,
                     "error" to "",
-                    "content" to content
+                    "content" to buffer.readUtf8()
                 )
+            } catch (e: OutOfMemoryError) {
+                tooLarge()
             } catch (e: Exception) {
                 mapOf(
                     "success" to false,
