@@ -24,6 +24,8 @@ export interface M3uVodEntry {
   url: string;
   logo?: string;
   group: string;
+  /** Request headers from the playlist (user-agent, referrer, …). */
+  headers?: Record<string, string>;
 }
 
 export interface M3uEpisodeEntry extends M3uVodEntry {
@@ -118,6 +120,7 @@ function toMovie(e: M3uVodEntry): Movie {
     year: /\b(19|20)\d{2}\b/.exec(e.name)?.[0],
     extension: ext,
     directUrl: e.url,
+    headers: e.headers,
   };
 }
 
@@ -163,6 +166,7 @@ export function createM3uVodView(vod: M3uVod) {
           image: e.logo || undefined,
           extension: /\.([a-z0-9]{2,5})$/i.exec(urlPath(e.url))?.[1] ?? "",
           directUrl: e.url,
+          headers: e.headers,
         });
         seasons.set(e.season, list);
       }

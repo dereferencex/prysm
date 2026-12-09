@@ -84,6 +84,7 @@ export default function SeriesDetailScreen() {
       navigation.navigate("VodPlayer", {
         items: episodes.map((e: Episode) => ({
           url: vod.episodeUrl(e),
+          headers: e.headers,
           title: name,
           subtitle: `S${e.season}·E${e.episode}  ${shortEpisodeTitle(e.title, name)}`,
           poster: e.image || cover,

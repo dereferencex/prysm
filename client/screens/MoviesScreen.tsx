@@ -35,6 +35,7 @@ export default function MoviesScreen() {
         items: [
           {
             url: vod.movieUrl(m),
+            headers: m.headers,
             title: m.name,
             poster: m.poster,
           },

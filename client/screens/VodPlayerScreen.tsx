@@ -16,6 +16,8 @@ export interface VodPlayItem {
   title: string;
   subtitle?: string;
   poster?: string;
+  /** Request headers the stream needs (from the M3U entry). */
+  headers?: Record<string, string>;
 }
 
 const isTV = Platform.isTV;
@@ -78,6 +80,7 @@ export default function VodPlayerScreen() {
         backgroundPlay={settings.backgroundPlay}
         playerEngine={settings.playerEngine}
         isLive={false}
+        headers={item.headers}
       />
     </View>
   );

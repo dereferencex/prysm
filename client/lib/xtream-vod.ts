@@ -27,6 +27,7 @@ export interface Movie {
   year?: string;
   extension: string;
   directUrl?: string;
+  headers?: Record<string, string>;
 }
 
 export interface SeriesItem {
@@ -49,6 +50,7 @@ export interface Episode {
   image?: string;
   extension: string;
   directUrl?: string;
+  headers?: Record<string, string>;
 }
 
 export interface SeriesDetail {

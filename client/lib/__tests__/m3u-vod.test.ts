@@ -96,3 +96,44 @@ describe("parseM3U with VOD entries", () => {
     expect(p.vod).toBeUndefined();
   });
 });
+
+describe("TV fallback and headers", () => {
+  const { withVodAsChannels } = require("../m3u-parser");
+  const m3u = [
+    "#EXTM3U",
+    '#EXTINF:-1 group-title="News",BBC News',
+    "http://h/live/1.ts",
+    '#EXTINF:-1 group-title="Films" http-user-agent="TestUA",Heat (1995)',
+    "http://h/heat.mp4",
+    '#EXTINF:-1 group-title="Shows",Dark S01E01',
+    "http://h/dark101.mkv",
+  ].join("\n");
+
+  it("keeps request headers on M3U movies", () => {
+    const p = parseM3U(m3u, "T");
+    const view = createM3uVodView(p.vod!);
+    expect(view.movies("Films")[0].headers).toEqual({ "User-Agent": "TestUA" });
+  });
+
+  it("puts movies and episodes back as channels with the ids they had before", () => {
+    const p = parseM3U(m3u, "T");
+    const tv = withVodAsChannels(p);
+    expect(tv.vod).toBeUndefined();
+    expect(tv.channels.map((c: any) => c.name)).toEqual(["BBC News", "Heat (1995)", "Dark S01E01"]);
+    expect(tv.categories).toEqual(["Films", "News", "Shows"]);
+    // Same id the parser gave this URL before VOD detection existed.
+    const liveOnly = parseM3U(
+      '#EXTM3U\n#EXTINF:-1 group-title="Films",Heat (1995)\nhttp://h/heat.mp4?x=1',
+      "Old",
+    );
+    expect(liveOnly.vod).toBeDefined();
+    const restored = withVodAsChannels(liveOnly).channels[0];
+    expect(restored.id).toMatch(/^ch_/);
+    expect(tv.channels[1].headers).toEqual({ "User-Agent": "TestUA" });
+  });
+
+  it("returns live-only playlists unchanged", () => {
+    const p = parseM3U('#EXTM3U\n#EXTINF:-1,BBC\nhttp://h/1.ts', "L");
+    expect(withVodAsChannels(p)).toBe(p);
+  });
+});
