@@ -1,4 +1,5 @@
 import { Channel, Playlist, DRMInfo } from "@/types/playlist";
+import { addVodEntry, M3uVod } from "@/lib/m3u-vod";
 import { fetchPlaylistNative } from "../../modules/tv-player/src/index";
 import {
   parseXtreamGetUrl,
@@ -313,6 +314,7 @@ export function parseM3U(
 
   let currentChannel: Partial<Channel> = {};
   let currentChannelStartIndex = 0;
+  const vod: M3uVod = { movies: [], episodes: [] };
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -340,6 +342,19 @@ export function parseM3U(
         Object.keys(mergedHeaders).length > 0 ? mergedHeaders : undefined;
 
       const name = currentChannel.name || "Unknown Channel";
+      // Movies and series episodes go to the Movies / Series tabs, not the
+      // channel list.
+      if (
+        addVodEntry(vod, {
+          name,
+          url: cleanUrl,
+          logo: currentChannel.logo,
+          group: currentChannel.group || "Uncategorized",
+        })
+      ) {
+        currentChannel = {};
+        continue;
+      }
       const channel: Channel = {
         id: resolveChannelId(cleanUrl, name, seenIds),
         name,
@@ -373,6 +388,7 @@ export function parseM3U(
     categories,
     lastUpdated: Date.now(),
     epgUrls: extractEpgUrls(content),
+    vod: vod.movies.length || vod.episodes.length ? vod : undefined,
   };
 }
 

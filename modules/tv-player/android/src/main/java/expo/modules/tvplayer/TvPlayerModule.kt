@@ -52,6 +52,22 @@ class TvPlayerModule : Module() {
             }
         }
 
+        // ── Xtream catalogue search (movies / series) ───────────────────────
+        AsyncFunction("xtreamCatalogLoad") { url: String, kind: String ->
+            try {
+                mapOf("success" to true, "count" to XtreamCatalog.load(url, kind, BROWSER_UA), "error" to "")
+            } catch (e: Throwable) {
+                mapOf("success" to false, "count" to 0, "error" to (e.message ?: e.javaClass.simpleName))
+            }
+        }
+
+        AsyncFunction("xtreamCatalogSearch") { url: String, query: String, limit: Int,
+                                               excludedCategoryIds: List<String>, excludePattern: String ->
+            val pattern = if (excludePattern.isEmpty()) null else
+                try { Regex(excludePattern) } catch (_: Exception) { null }
+            XtreamCatalog.search(url, query, limit, excludedCategoryIds.toHashSet(), pattern)
+        }
+
         // ── View ────────────────────────────────────────────────────────────
         View(TvPlayerView::class) {
 
