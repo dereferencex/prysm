@@ -21,6 +21,9 @@ import Animated, {
 import ChannelsScreen from "@/screens/ChannelsScreen";
 import FavoritesScreen from "@/screens/FavoritesScreen";
 import SettingsScreen from "@/screens/SettingsScreen";
+import MoviesScreen from "@/screens/MoviesScreen";
+import SeriesScreen from "@/screens/SeriesScreen";
+import { useVodAvailability } from "@/hooks/useVod";
 import { ThemedText } from "@/components/ThemedText";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useTheme } from "@/hooks/useTheme";
@@ -33,13 +36,53 @@ const AnimatedPressable = createAnimatedComponent(Pressable);
 
 export type MainTabParamList = {
   Channels: undefined;
+  Movies: undefined;
+  Series: undefined;
   Favorites: undefined;
   Settings: undefined;
 };
 
-type ScreenName = "Channels" | "Favorites" | "Settings";
+type ScreenName = keyof MainTabParamList;
 
 type IoniconsName = keyof typeof Ionicons.glyphMap;
+
+interface TabDef {
+  name: ScreenName;
+  label: string;
+  icon: IoniconsName;
+  iconActive: IoniconsName;
+}
+
+const TAB_CHANNELS: TabDef = {
+  name: "Channels",
+  label: "Channels",
+  icon: "grid-outline",
+  iconActive: "grid",
+};
+const TAB_MOVIES: TabDef = {
+  name: "Movies",
+  label: "Movies",
+  icon: "film-outline",
+  iconActive: "film",
+};
+const TAB_SERIES: TabDef = {
+  name: "Series",
+  label: "Series",
+  icon: "albums-outline",
+  iconActive: "albums",
+};
+const TAB_FAVORITES: TabDef = {
+  name: "Favorites",
+  label: "Favorites",
+  icon: "star-outline",
+  iconActive: "star",
+};
+const TAB_SETTINGS: TabDef = {
+  name: "Settings",
+  label: "Settings",
+  icon: "settings-outline",
+  iconActive: "settings",
+};
 
 interface SidebarItemProps {
   icon: IoniconsName;
@@ -226,11 +269,36 @@ export default function MainTabNavigator() {
   const { sidebarWidth, isExtraWide } = useResponsive();
   const { theme } = useTheme();
   const reducedMotion = useReducedMotion();
-  const [currentScreen, setCurrentScreen] = useState<ScreenName>("Channels");
+  const [selectedScreen, setCurrentScreen] = useState<ScreenName>("Channels");
+  const vod = useVodAvailability();
+
+  // Movies / Series appear only when the playlist actually has some.
+  const tabs: TabDef[] = [
+    TAB_CHANNELS,
+    ...(vod.movies ? [TAB_MOVIES] : []),
+    ...(vod.series ? [TAB_SERIES] : []),
+    TAB_FAVORITES,
+    TAB_SETTINGS,
+  ];
+  // Fall back to Channels if the selected tab disappears.
+  const currentScreen = tabs.some((t) => t.name === selectedScreen)
+    ? selectedScreen
+    : "Channels";
 
   const channelsRef = useRef<View>(null);
+  const moviesRef = useRef<View>(null);
+  const seriesRef = useRef<View>(null);
   const favoritesRef = useRef<View>(null);
   const settingsRef = useRef<View>(null);
+  const tabRefs: Record<ScreenName, React.RefObject<View | null>> = {
+    Channels: channelsRef,
+    Movies: moviesRef,
+    Series: seriesRef,
+    Favorites: favoritesRef,
+    Settings: settingsRef,
+  };
+  const neighbour = (i: number) =>
+    i >= 0 && i < tabs.length ? tabRefs[tabs[i].name] : undefined;
 
   const { width, height } = Dimensions.get("window");
   const isTVDevice =
@@ -251,6 +319,10 @@ export default function MainTabNavigator() {
     switch (currentScreen) {
       case "Channels":
         return <ChannelsScreen />;
+      case "Movies":
+        return <MoviesScreen />;
+      case "Series":
+        return <SeriesScreen />;
       case "Favorites":
         return <FavoritesScreen />;
       case "Settings":
@@ -296,38 +368,23 @@ export default function MainTabNavigator() {
           </View>
 
           <View style={styles.sidebarNav}>
-            <SidebarItem
-              icon="grid-outline"
-              iconActive="grid"
-              label="Channels"
-              isActive={currentScreen === "Channels"}
-              onPress={() => handleScreenChange("Channels")}
-              compact={compact}
-              hasTVPreferredFocus={currentScreen === "Channels"}
-              itemRef={channelsRef}
-              nextFocusDown={favoritesRef}
-            />
-            <SidebarItem
-              icon="star-outline"
-              iconActive="star"
-              label="Favorites"
-              isActive={currentScreen === "Favorites"}
-              onPress={() => handleScreenChange("Favorites")}
-              compact={compact}
-              itemRef={favoritesRef}
-              nextFocusUp={channelsRef}
-              nextFocusDown={settingsRef}
-            />
-            <SidebarItem
-              icon="settings-outline"
-              iconActive="settings"
-              label="Settings"
-              isActive={currentScreen === "Settings"}
-              onPress={() => handleScreenChange("Settings")}
-              compact={compact}
-              itemRef={settingsRef}
-              nextFocusUp={favoritesRef}
-            />
+            {tabs.map((tab, i) => (
+              <SidebarItem
+                key={tab.name}
+                icon={tab.icon}
+                iconActive={tab.iconActive}
+                label={tab.label}
+                isActive={currentScreen === tab.name}
+                onPress={() => handleScreenChange(tab.name)}
+                compact={compact}
+                hasTVPreferredFocus={
+                  tab.name === "Channels" && currentScreen === "Channels"
+                }
+                itemRef={tabRefs[tab.name]}
+                nextFocusUp={neighbour(i - 1)}
+                nextFocusDown={neighbour(i + 1)}
+              />
+            ))}
           </View>
         </View>
 
@@ -375,35 +432,22 @@ export default function MainTabNavigator() {
           },
         ]}
       >
-        <BottomTabItem
-          icon="grid-outline"
-          iconActive="grid"
-          label="Channels"
-          isActive={currentScreen === "Channels"}
-          onPress={() => handleScreenChange("Channels")}
-          hasTVPreferredFocus={currentScreen === "Channels"}
-          itemRef={channelsRef}
-          nextFocusRight={favoritesRef}
-        />
-        <BottomTabItem
-          icon="star-outline"
-          iconActive="star"
-          label="Favorites"
-          isActive={currentScreen === "Favorites"}
-          onPress={() => handleScreenChange("Favorites")}
-          itemRef={favoritesRef}
-          nextFocusLeft={channelsRef}
-          nextFocusRight={settingsRef}
-        />
-        <BottomTabItem
-          icon="settings-outline"
-          iconActive="settings"
-          label="Settings"
-          isActive={currentScreen === "Settings"}
-          onPress={() => handleScreenChange("Settings")}
-          itemRef={settingsRef}
-          nextFocusLeft={favoritesRef}
-        />
+        {tabs.map((tab, i) => (
+          <BottomTabItem
+            key={tab.name}
+            icon={tab.icon}
+            iconActive={tab.iconActive}
+            label={tab.label}
+            isActive={currentScreen === tab.name}
+            onPress={() => handleScreenChange(tab.name)}
+            hasTVPreferredFocus={
+              tab.name === "Channels" && currentScreen === "Channels"
+            }
+            itemRef={tabRefs[tab.name]}
+            nextFocusLeft={neighbour(i - 1)}
+            nextFocusRight={neighbour(i + 1)}
+          />
+        ))}
       </View>
     </View>
   );

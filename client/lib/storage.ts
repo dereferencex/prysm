@@ -6,6 +6,7 @@ const STORAGE_KEYS = {
   ACTIVE_PLAYLIST_ID: "prysm_active_playlist",
   PLAYLIST_META: "prysm_playlist_meta_",
   PLAYLIST_CHUNKS: "prysm_playlist_chunks_",
+  PLAYLIST_VOD: "prysm_playlist_vod_",
   FAVORITES: "prysm_favorites",
   FAVORITE_CATEGORIES: "prysm_favorite_categories",
   RECENT: "prysm_recent",
@@ -156,6 +157,21 @@ interface PlaylistMeta {
   totalChannels: number;
   chunkCount: number;
   epgUrls?: string[];
+  /** Chunk counts for M3U movies and series episodes. */
+  vodChunks?: { m: number; e: number };
+}
+
+const vodKey = (id: string, kind: "m" | "e", i: number) =>
+  `${STORAGE_KEYS.PLAYLIST_VOD}${id}_${kind}_${i}`;
+
+function vodChunkKeys(meta: PlaylistMeta): string[] {
+  const keys: string[] = [];
+  for (const kind of ["m", "e"] as const) {
+    for (let i = 0; i < (meta.vodChunks?.[kind] ?? 0); i++) {
+      keys.push(vodKey(meta.id, kind, i));
+    }
+  }
+  return keys;
 }
 
 interface MinimalChannel {
@@ -275,6 +291,32 @@ export async function savePlaylist(
       epgUrls: playlist.epgUrls,
     };
 
+    // Movies / episodes from an M3U are stored apart from the channels, in
+    // chunks small enough for Android's per-row limit. Old chunks from a
+    // previous save of this playlist are removed first.
+    const oldMetaStr = await AsyncStorage.getItem(
+      `${STORAGE_KEYS.PLAYLIST_META}${playlist.id}`,
+    );
+    if (oldMetaStr) {
+      const stale = vodChunkKeys(JSON.parse(oldMetaStr));
+      if (stale.length) await AsyncStorage.multiRemove(stale);
+    }
+    if (playlist.vod) {
+      const counts = { m: 0, e: 0 };
+      const lists = { m: playlist.vod.movies, e: playlist.vod.episodes };
+      for (const kind of ["m", "e"] as const) {
+        const list: unknown[] = lists[kind];
+        for (let i = 0; i * CHUNK_SIZE < list.length; i++) {
+          await AsyncStorage.setItem(
+            vodKey(playlist.id, kind, i),
+            JSON.stringify(list.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE)),
+          );
+          counts[kind] = i + 1;
+        }
+      }
+      meta.vodChunks = counts;
+    }
+
     await AsyncStorage.setItem(
       `${STORAGE_KEYS.PLAYLIST_META}${playlist.id}`,
       JSON.stringify(meta),
@@ -389,11 +431,29 @@ export async function getPlaylist(
       lastUpdated: meta.lastUpdated,
       channels,
       epgUrls: meta.epgUrls,
+      vod: await readVod(meta),
     };
   } catch (error) {
     console.error("Error getting playlist:", error);
     return null;
   }
+}
+
+async function readVod(meta: PlaylistMeta): Promise<Playlist["vod"]> {
+  if (!meta.vodChunks) return undefined;
+  const vod: NonNullable<Playlist["vod"]> = { movies: [], episodes: [] };
+  for (const kind of ["m", "e"] as const) {
+    const target: unknown[] = kind === "m" ? vod.movies : vod.episodes;
+    for (let i = 0; i < meta.vodChunks[kind]; i++) {
+      try {
+        const str = await AsyncStorage.getItem(vodKey(meta.id, kind, i));
+        if (str) target.push(...JSON.parse(str));
+      } catch (e) {
+        console.warn(`Error reading VOD chunk ${kind}${i}:`, e);
+      }
+    }
+  }
+  return vod.movies.length || vod.episodes.length ? vod : undefined;
 }
 
 export async function deletePlaylist(playlistId: string): Promise<void> {
@@ -407,6 +467,7 @@ export async function deletePlaylist(playlistId: string): Promise<void> {
       for (let i = 0; i < meta.chunkCount; i++) {
         keysToRemove.push(`${STORAGE_KEYS.PLAYLIST_CHUNKS}${playlistId}_${i}`);
       }
+      keysToRemove.push(...vodChunkKeys(meta));
       await AsyncStorage.multiRemove(keysToRemove);
     }
 

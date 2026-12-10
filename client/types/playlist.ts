@@ -41,6 +41,8 @@ export interface Playlist {
   lastUpdated: number;
   /** Auto-detected XMLTV URLs from the M3U header (url-tvg / x-tvg-url). */
   epgUrls?: string[];
+  /** Movies and series episodes found in an M3U playlist. */
+  vod?: import("@/lib/m3u-vod").M3uVod;
 }
 
 export interface PlaylistState {

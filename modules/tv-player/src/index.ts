@@ -92,6 +92,17 @@ const TvPlayerModule =
           error: string;
           content: string;
         }>;
+        xtreamCatalogLoad(
+          url: string,
+          kind: string,
+        ): Promise<{ success: boolean; count: number; error: string }>;
+        xtreamCatalogSearch(
+          url: string,
+          query: string,
+          limit: number,
+          excludedCategoryIds: string[],
+          excludePattern: string,
+        ): Promise<CatalogHit[]>;
       }>("TvPlayer")
     : null;
 
@@ -221,6 +232,67 @@ export const TvPlayerView = React.forwardRef<any, TvPlayerViewProps>(
 TvPlayerView.displayName = "TvPlayerView";
 
 // ── Module-level functions ────────────────────────────────────────────────────
+
+export interface CatalogHit {
+  id: string;
+  name: string;
+  categoryId: string;
+  image: string;
+  extension: string;
+  rating: string;
+}
+
+/**
+ * Downloads and indexes a full Xtream movie/series list natively (once per
+ * URL per app session). Too large to parse in JS on low-memory devices.
+ */
+export async function xtreamCatalogLoad(
+  url: string,
+  kind: "movie" | "series",
+): Promise<{ success: boolean; count: number; error: string }> {
+  if (
+    !TvPlayerModule ||
+    typeof TvPlayerModule.xtreamCatalogLoad !== "function"
+  ) {
+    return {
+      success: false,
+      count: 0,
+      error: "Search is not available on this device",
+    };
+  }
+  try {
+    return await TvPlayerModule.xtreamCatalogLoad(url, kind);
+  } catch (e: any) {
+    return {
+      success: false,
+      count: 0,
+      error: e?.message || "Catalogue load failed",
+    };
+  }
+}
+
+/** Searches a catalogue previously loaded with {@link xtreamCatalogLoad}. */
+export async function xtreamCatalogSearch(
+  url: string,
+  query: string,
+  limit: number,
+  excludedCategoryIds: string[],
+  excludePattern: string,
+): Promise<CatalogHit[]> {
+  if (
+    !TvPlayerModule ||
+    typeof TvPlayerModule.xtreamCatalogSearch !== "function"
+  ) {
+    return [];
+  }
+  return await TvPlayerModule.xtreamCatalogSearch(
+    url,
+    query,
+    limit,
+    excludedCategoryIds,
+    excludePattern,
+  );
+}
 
 /**
  * Fetches playlist content using native OkHttp (bypasses RN fetch limitations

@@ -1,4 +1,5 @@
 import { Channel, Playlist, DRMInfo } from "@/types/playlist";
+import { addVodEntry, M3uVod } from "@/lib/m3u-vod";
 import { fetchPlaylistNative } from "../../modules/tv-player/src/index";
 import {
   parseXtreamGetUrl,
@@ -313,6 +314,7 @@ export function parseM3U(
 
   let currentChannel: Partial<Channel> = {};
   let currentChannelStartIndex = 0;
+  const vod: M3uVod = { movies: [], episodes: [] };
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -340,6 +342,20 @@ export function parseM3U(
         Object.keys(mergedHeaders).length > 0 ? mergedHeaders : undefined;
 
       const name = currentChannel.name || "Unknown Channel";
+      // Movies and series episodes go to the Movies / Series tabs, not the
+      // channel list.
+      if (
+        addVodEntry(vod, {
+          name,
+          url: cleanUrl,
+          logo: currentChannel.logo,
+          group: currentChannel.group || "Uncategorized",
+          headers: finalHeaders,
+        })
+      ) {
+        currentChannel = {};
+        continue;
+      }
       const channel: Channel = {
         id: resolveChannelId(cleanUrl, name, seenIds),
         name,
@@ -373,6 +389,41 @@ export function parseM3U(
     categories,
     lastUpdated: Date.now(),
     epgUrls: extractEpgUrls(content),
+    vod: vod.movies.length || vod.episodes.length ? vod : undefined,
+  };
+}
+
+/**
+ * Puts M3U movies and episodes back into the channel list, as the app showed
+ * them before Movies/Series existed. Used by the TV interface, which has no
+ * Movies/Series screens yet. Ids match what the parser used to assign, so
+ * existing favourites keep working.
+ */
+export function withVodAsChannels(playlist: Playlist): Playlist {
+  const vod = playlist.vod;
+  if (!vod) return playlist;
+  const seen = new Set(playlist.channels.map((c) => c.id));
+  const extra: Channel[] = [...vod.movies, ...vod.episodes].map((e) => ({
+    id: resolveChannelId(e.url, e.name, seen),
+    name: e.name,
+    url: e.url,
+    logo: e.logo,
+    group: e.group,
+    headers: e.headers,
+    isLive: true,
+  }));
+  const groups = new Set(playlist.categories);
+  for (const c of extra) groups.add(c.group);
+  const categories = Array.from(groups).sort((a, b) => {
+    if (a === "Uncategorized") return 1;
+    if (b === "Uncategorized") return -1;
+    return a.localeCompare(b);
+  });
+  return {
+    ...playlist,
+    channels: [...playlist.channels, ...extra],
+    categories,
+    vod: undefined,
   };
 }
 
