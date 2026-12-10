@@ -43,6 +43,8 @@ export interface Playlist {
   epgUrls?: string[];
   /** Xtream subscription details captured when the playlist was loaded. */
   account?: XtreamAccountInfo;
+  /** Movies and series episodes found in an M3U playlist. */
+  vod?: import("@/lib/m3u-vod").M3uVod;
 }
 
 export interface XtreamAccountInfo {

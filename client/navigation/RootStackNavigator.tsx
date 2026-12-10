@@ -9,6 +9,8 @@ import PlayerScreen from "@/screens/PlayerScreen";
 import NetworkStreamScreen from "@/screens/NetworkStreamScreen";
 import NetworkPlayerScreen from "@/screens/NetworkPlayerScreen";
 import LogsScreen from "@/screens/LogsScreen";
+import SeriesDetailScreen from "@/screens/SeriesDetailScreen";
+import VodPlayerScreen, { VodPlayItem } from "@/screens/VodPlayerScreen";
 import { usePlaylist } from "@/context/PlaylistContext";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 import { NetworkStreamConfig } from "@/lib/storage";
@@ -20,6 +22,13 @@ export type RootStackParamList = {
   NetworkStream: undefined;
   NetworkPlayer: { config: NetworkStreamConfig };
   Logs: undefined;
+  SeriesDetail: {
+    seriesId: string;
+    name: string;
+    cover?: string;
+    plot?: string;
+  };
+  VodPlayer: { items: VodPlayItem[]; index: number };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -93,6 +102,25 @@ export default function RootStackNavigator() {
           autoHideHomeIndicator: true,
           navigationBarHidden: true,
         })}
+      />
+      <Stack.Screen
+        name="SeriesDetail"
+        component={SeriesDetailScreen}
+        options={{
+          headerShown: false,
+          animation: "slide_from_right",
+        }}
+      />
+      <Stack.Screen
+        name="VodPlayer"
+        component={VodPlayerScreen}
+        options={{
+          headerShown: false,
+          presentation: "fullScreenModal",
+          animation: "fade",
+          autoHideHomeIndicator: true,
+          navigationBarHidden: true,
+        }}
       />
       <Stack.Screen
         name="Logs"

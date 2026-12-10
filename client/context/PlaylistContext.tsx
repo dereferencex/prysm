@@ -8,10 +8,15 @@ import React, {
   useMemo,
   ReactNode,
 } from "react";
-import { AppState, AppStateStatus } from "react-native";
+import { AppState, AppStateStatus, Platform } from "react-native";
+import * as Device from "expo-device";
 import { Channel, Playlist } from "@/types/playlist";
 import * as storage from "@/lib/storage";
-import { parsePlaylist, fetchAndParsePlaylist } from "@/lib/m3u-parser";
+import {
+  parsePlaylist,
+  fetchAndParsePlaylist,
+  withVodAsChannels,
+} from "@/lib/m3u-parser";
 import { syncFavourites } from "@/lib/tv-channel";
 
 interface PlaylistContextType {
@@ -54,8 +59,20 @@ const PlaylistContext = createContext<PlaylistContextType | undefined>(
   undefined,
 );
 
+const IS_TV_DEVICE =
+  Platform.isTV || Device.deviceType === Device.DeviceType.TV;
+
 export function PlaylistProvider({ children }: { children: ReactNode }) {
-  const [playlist, setPlaylist] = useState<Playlist | null>(null);
+  const [storedPlaylist, setPlaylist] = useState<Playlist | null>(null);
+  // The TV interface has no Movies/Series screens yet, so on TV any M3U
+  // movies and episodes stay in the channel list as they always have.
+  const playlist = useMemo(
+    () =>
+      storedPlaylist && IS_TV_DEVICE
+        ? withVodAsChannels(storedPlaylist)
+        : storedPlaylist,
+    [storedPlaylist],
+  );
   const [playlists, setPlaylists] = useState<storage.PlaylistInfo[]>([]);
   const [activePlaylistId, setActivePlaylistId] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
