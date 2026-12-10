@@ -41,8 +41,18 @@ export interface Playlist {
   lastUpdated: number;
   /** Auto-detected XMLTV URLs from the M3U header (url-tvg / x-tvg-url). */
   epgUrls?: string[];
+  /** Xtream subscription details captured when the playlist was loaded. */
+  account?: XtreamAccountInfo;
   /** Movies and series episodes found in an M3U playlist. */
   vod?: import("@/lib/m3u-vod").M3uVod;
+}
+
+export interface XtreamAccountInfo {
+  /** Expiry as epoch milliseconds; null means the account never expires. */
+  expiresAt: number | null;
+  status?: string;
+  maxConnections?: number;
+  activeConnections?: number;
 }
 
 export interface PlaylistState {

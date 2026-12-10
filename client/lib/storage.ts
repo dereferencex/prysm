@@ -157,6 +157,7 @@ interface PlaylistMeta {
   totalChannels: number;
   chunkCount: number;
   epgUrls?: string[];
+  account?: Playlist["account"];
   /** Chunk counts for M3U movies and series episodes. */
   vodChunks?: { m: number; e: number };
 }
@@ -289,6 +290,7 @@ export async function savePlaylist(
       totalChannels: channels.length,
       chunkCount,
       epgUrls: playlist.epgUrls,
+      account: playlist.account,
     };
 
     // Movies / episodes from an M3U are stored apart from the channels, in
@@ -431,6 +433,7 @@ export async function getPlaylist(
       lastUpdated: meta.lastUpdated,
       channels,
       epgUrls: meta.epgUrls,
+      account: meta.account,
       vod: await readVod(meta),
     };
   } catch (error) {
